@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-fisher デモ</title>
+<meta name="claude:search" content="たこつぼ漁の漁師向けスマホアプリの試作デモ。海図の上の漁場A〜Dをタップすると、直近の獲れ高・大物・数・荒れた日の強さが星で出て、環境情報の画面では0〜24時のつまみで天気・潮・風・波・水温を見られる。地点のカードのボタンを押すと「明日はAに取ってきてもらうよ！」と知らせる。数字はすべて作り物。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for a fisher, calm and practical
+   IDEA a fishing chart (海図) with buoys: sea fields, sandy land, orange buoys marking pots
+   PICTURE the chart itself with pins A-D and pot lines; env view is a stacked 24h strip chart
+   COLOUR deep sea blue ground, sand land, buoy orange accent
+   TYPE Zen Maru Gothic for logo/headings + Zen Kaku Gothic New
+   LAYOUT phone frame centred on wide screens; full screen under 500px */
+:root{color-scheme:light dark;
+--bg:light-dark(#dfeef5,#04121b);
+--app:light-dark(#ffffff,#0a1c28);
+--ink:light-dark(#0c2a3b,#e4f1f7);
+--mute:light-dark(#5b7686,#8fa9b7);
+--line:light-dark(#d3e3ea,#1e3a4b);
+--sea:light-dark(#2b86bd,#0e4766);
+--sea2:light-dark(#9fd2ea,#145a80);
+--deep:light-dark(#0b5a8a,#0a3550);
+--land:light-dark(#efe2c4,#25343a);
+--landedge:light-dark(#c9b183,#3d5058);
+--buoy:#ff6a2b;
+--chip:light-dark(#eef6fa,#102a3a);
+--acc:light-dark(#0b5a8a,#8fd0f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+.stage{min-height:100%;display:grid;place-items:center;padding:24px 16px;gap:12px}
+.phone{position:relative;width:390px;height:min(820px,calc(100vh - 80px));min-height:640px;background:var(--app);border-radius:40px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 10px #10232f,0 24px 60px rgba(4,30,46,.35)}
+.note{margin:0;font-size:13px;color:var(--mute);text-align:center}
+.status{display:flex;justify-content:space-between;padding:12px 28px 4px;font-size:13px;font-weight:700}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 8px 18px;border-bottom:1px solid var(--line)}
+.logo{font:700 26px/1 "Zen Maru Gothic",sans-serif;letter-spacing:-.02em;color:var(--acc)}
+.logo b{color:var(--buoy)}
+.icon{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;border-radius:12px}
+.icon:hover{background:var(--chip)}
+main{position:relative;overflow:hidden;flex:1}
+.view{position:absolute;inset:0}
+.view[hidden]{display:none}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.where{position:absolute;left:12px;top:10px;background:var(--app);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.where b{font-size:16px}
+.pin{cursor:pointer}
+.pin:focus{outline:none}
+.pin:focus-visible .ring{stroke:var(--buoy);stroke-width:3}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:56%;overflow-y:auto;background:var(--app);border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:8px 16px 16px;transition:transform .25s}
+.sheet.min{transform:translateY(calc(100% - 112px))}
+.grab{display:block;width:100%;border:0;background:none;padding:4px 0 8px}
+.grab i{display:block;margin:auto;width:40px;height:5px;border-radius:3px;background:var(--line)}
+.sh-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sh-head h2{margin:0;font:700 24px/1.1 "Zen Maru Gothic",sans-serif}
+.badge{background:var(--buoy);color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px}
+.meta{margin:2px 0 10px;font-size:14px;color:var(--mute)}
+.stars{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin:0}
+.stars dt{font-size:15px}
+.stars dd{margin:0;font-size:22px;letter-spacing:2px;color:var(--buoy);white-space:nowrap}
+.stars dd s{text-decoration:none;color:var(--line)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 12px}
+.haul{background:var(--chip);border-radius:12px;padding:8px 12px;font-size:14px}
+h3{font-size:15px;margin:16px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:400;color:var(--mute);text-align:left;padding:4px 2px;font-size:13px}
+td{padding:7px 2px;border-top:1px solid var(--line);white-space:nowrap;color:var(--buoy);letter-spacing:1px}
+td:first-child{color:var(--ink);font-weight:700;letter-spacing:0}
+td s{text-decoration:none;color:var(--line)}
+tr.row{cursor:pointer}
+tr.row:hover td,tr.sel td{background:var(--chip)}
+.env{overflow-y:auto;padding:14px 16px 20px}
+.env h2{margin:0;font:700 24px/1.1 "Zen Maru Gothic",sans-serif}
+.seg{display:flex;gap:6px;margin:10px 0}
+.seg button{flex:1;min-height:40px;border:1px solid var(--line);background:none;border-radius:10px}
+.seg button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;background:var(--chip);border-radius:14px;padding:10px 14px;font-size:14px}
+.read .t{grid-column:1/-1;font:700 28px/1.1 "Zen Maru Gothic",sans-serif;font-variant-numeric:tabular-nums}
+.read span{white-space:nowrap}
+.read em{font-style:normal;color:var(--mute);margin-right:6px}
+input[type=range]{width:100%;margin:12px 0 4px;accent-color:var(--buoy);height:32px}
+.fig{position:relative;height:420px;margin-top:4px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.src{font-size:13px;color:var(--mute);margin:8px 0 0}
+.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:var(--app)}
+.tabs button{border:0;background:none;min-height:60px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;color:var(--mute);padding:6px 0 10px}
+.tabs button[aria-selected=true]{color:var(--acc);background:var(--chip);font-weight:700}
+.scrim{position:absolute;inset:0;background:rgba(3,20,30,.45);display:none;z-index:5}
+.scrim.on{display:block}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:78%;background:var(--app);z-index:6;transform:translateX(105%);transition:transform .25s;padding:16px;display:flex;flex-direction:column;gap:6px}
+.drawer.on{transform:none}
+.drawer h2{font:700 20px/1.2 "Zen Maru Gothic",sans-serif;margin:4px 0 10px}
+.drawer .item{display:block;width:100%;text-align:left;border:0;background:var(--chip);border-radius:12px;padding:12px;min-height:44px}
+.drawer .item small{display:block;color:var(--mute);font-size:13px}
+.notice{position:absolute;inset:0;z-index:7;display:none;place-items:center;padding:24px;background:rgba(3,20,30,.5)}
+.notice.on{display:grid}
+.card{background:var(--app);border-radius:24px;padding:20px 20px 16px;text-align:center;width:100%;max-width:320px;animation:pop .35s ease-out}
+.card h2{margin:4px 0 6px;font:700 22px/1.35 "Zen Maru Gothic",sans-serif;text-wrap:balance}
+.card h2 b{color:var(--buoy);font-size:40px;vertical-align:-4px;margin:0 2px}
+.card p{margin:0 0 6px;font-size:14px;color:var(--mute);text-align:left}
+.card ul{text-align:left;font-size:14px;margin:6px 0 14px;padding-left:1.2em}
+.btn{display:block;width:100%;min-height:46px;border:0;border-radius:14px;background:var(--buoy);color:#fff;font-weight:700;margin-top:8px}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+@keyframes pop{from{transform:translateY(20px) scale(.96);opacity:0}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.sheet,.drawer{transition:none}}
+@media(max-width:500px){.stage{padding:0;display:block;height:100%}.phone{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}.status{display:none}.note{display:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="phone" id="phone">
+  <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+  <header class="bar">
+    <div class="logo">e<b>-</b>fisher</div>
+    <button class="icon" id="menuBtn" aria-label="メニュー"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </header>
+  <main>
+    <section class="view" id="v-map">
+      <svg id="map" viewBox="0 0 360 600" preserveAspectRatio="xMidYMid slice" aria-label="漁場の海図"></svg>
+      <div class="where"><b>三重県○○市</b><br>たこつぼ漁</div>
+      <div class="sheet" id="sheet"></div>
+    </section>
+    <section class="view env" id="v-env" hidden>
+      <h2>環境情報</h2>
+      <div class="seg" id="day"></div>
+      <div class="read" id="read"></div>
+      <input type="range" id="hour" min="0" max="24" step="0.5" value="6" aria-label="時刻">
+      <p class="src" style="margin:0">つまみを動かすと、時刻とグラフのオレンジの線が動きます。</p>
+      <div class="fig"><svg id="chart" aria-label="天気・潮・風・波・水温の24時間グラフ"></svg></div>
+      <p class="src">数字はすべてデモ用の作り物です。</p>
+    </section>
+  </main>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-map" aria-selected="true" data-v="map"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="var(--app)"/></svg>地図</button>
+    <button role="tab" id="t-env" aria-selected="false" data-v="env"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7" r="1.5" fill="currentColor"/></svg>環境情報</button>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-label="メニュー">
+    <h2>メニュー</h2>
+    <button class="item" id="mNotice">明日の予定を見る<small>いま選んでいる地点で出します</small></button>
+    <button class="item">場所：三重県○○市<small>デモでは変えられません</small></button>
+    <button class="item">漁法：たこつぼ<small>デモでは変えられません</small></button>
+    <button class="item" id="mClose">閉じる</button>
+  </aside>
+  <div class="notice" id="notice" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+    <div class="card" id="card"></div>
+  </div>
+</div>
+<p class="note">e-fisher の試作デモ。地点・★・天気などの数字はすべて作り物です。</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PTS=[
+ {id:'A',x:66,y:215,depth:18,pots:120,s:[4,2,2,1],last:'12/7 マダコ 9杯（最大 1.6kg）',rot:-20},
+ {id:'B',x:72,y:350,depth:24,pots:100,s:[1,3,2,3],last:'12/5 マダコ 3杯（最大 2.4kg）',rot:15},
+ {id:'C',x:205,y:446,depth:30,pots:150,s:[2,3,3,2],last:'12/6 マダコ 6杯（最大 2.0kg）',rot:-8},
+ {id:'D',x:312,y:225,depth:15,pots:80,s:[3,1,4,4],last:'12/8 マダコ 7杯（最大 1.1kg）',rot:70}
+];
+const LAB=['直近','大物','数','荒れた日'];
+const star=n=>'★'.repeat(n)+'<s>'+'★'.repeat(5-n)+'</s>';
+const pad=n=>String(n).padStart(2,'0');
+const hm=h=>Math.floor(h)+':'+pad(Math.round((h%1)*60));
+
+/* environment data (made up) */
+const now=new Date();
+const tmr=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+const W8=['日','月','火','水','木','金','土'];
+const DAYS=[
+ {name:'今日',date:now,hi:4.7,amp:72,mean:118,wx:['cloud','cloud','sun','sun','cloud','cloud','rain','rain'],
+  wind:[[0,6],[20,7],[30,8],[45,7],[60,6],[300,5],[320,6],[340,7]],wave:[1.3,1.4,1.6,1.5,1.3,1.2,1.4,1.5],temp:[16.1,15.9,16.0,16.6,17.0,16.8,16.5,16.3]},
+ {name:'明日',date:tmr,hi:5.5,amp:68,mean:120,wx:['sun','sun','sun','sun','sun','cloud','cloud','sun'],
+  wind:[[20,3],[30,3],[45,2],[90,3],[135,4],[160,3],[180,2],[200,2]],wave:[0.6,0.6,0.5,0.5,0.6,0.7,0.6,0.5],temp:[16.4,16.3,16.5,17.0,17.3,17.1,16.8,16.6]}
+];
+const WXN={sun:'晴れ',cloud:'くもり',rain:'雨'};
+const DIR=['北','北東','東','南東','南','南西','西','北西'];
+const dirName=d=>DIR[Math.round(((d%360)+360)%360/45)%8];
+const tide=(D,h)=>D.mean+D.amp*Math.cos(2*Math.PI*(h-D.hi)/12.42);
+const interp=(arr,h)=>{const p=Math.min(Math.max(h/3-.5,0),arr.length-1),i=Math.floor(p),f=p-i;return arr[i]+(arr[Math.min(i+1,arr.length-1)]-arr[i])*f};
+const extremes=D=>{const out=[];for(let k=-2;k<5;k++){const t=D.hi+k*6.21;if(t>=0&&t<=24)out.push({t,hi:k%2===0,v:tide(D,t)})}return out};
+
+/* recommendation */
+const tomorrow=DAYS[1];
+const maxWave=Math.max(...tomorrow.wave);
+const rough=maxWave>=1.5;
+const score=p=>p.s[0]*2+p.s[1]+p.s[2]+(rough?p.s[3]*2:0);
+const best=PTS.slice().sort((a,b)=>score(b)-score(a))[0];
+
+let sel=best.id,dayI=1;
+
+/* map */
+const map=$('map');
+function drawMap(){
+ const pots=(p)=>{let s='';for(let i=0;i<7;i++)s+=`<circle cx="${-30+i*10}" cy="0" r="2.6"/>`;return `<g transform="translate(${p.x} ${p.y+26}) rotate(${p.rot})" fill="var(--deep)" opacity=".75"><line x1="-36" y1="0" x2="36" y2="0" stroke="var(--deep)" stroke-dasharray="3 3"/>${s}</g>`};
+ const contour=[60,110,160].map((o,i)=>`<path d="M0,${170+o} C80,${150+o} 120,${200+o} 160,${330+o*.8} S300,${430+o*.5} 360,${300+o}" fill="none" stroke="#fff" stroke-opacity="${.22-i*.05}" stroke-width="1.5"/>`).join('');
+ const pin=p=>{const on=p.id===sel,b=p.id===best.id;return `<g class="pin" tabindex="0" role="button" aria-label="地点${p.id}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">
+  <ellipse cx="0" cy="12" rx="9" ry="3" fill="#000" opacity=".2"/>
+  ${on?'<circle class="ring" cx="0" cy="-13" r="25" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>':'<circle class="ring" cx="0" cy="-13" r="25" fill="none" stroke="none"/>'}
+  <path d="M0,10 C0,10 -18,-3 -18,-14 C-18,-24 -10,-32 0,-32 C10,-32 18,-24 18,-14 C18,-3 0,10 0,10Z" fill="${b?'var(--buoy)':'var(--deep)'}" stroke="#fff" stroke-width="2.5"/>
+  <text x="0" y="-8" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="Zen Maru Gothic,sans-serif">${p.id}</text></g>`};
+ map.innerHTML=`<defs>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sea2)"/><stop offset="1" stop-color="var(--sea)"/></linearGradient>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="10" stroke="var(--landedge)" stroke-width="2" opacity=".5"/></pattern></defs>
+  <rect width="360" height="600" fill="url(#sea)"/>${contour}<g transform="translate(0 -30)">
+  <path id="land" d="M0,0 H360 V150 C340,140 318,150 300,168 C282,188 284,232 290,280 C298,338 280,392 238,404 C196,414 172,384 174,340 C176,298 202,262 206,220 C210,176 196,150 160,148 C116,146 86,170 46,160 C24,155 10,146 0,144 Z" fill="var(--land)" stroke="var(--landedge)" stroke-width="2.5"/>
+  <path d="M0,0 H360 V150 C340,140 318,150 300,168 C282,188 284,232 290,280 C298,338 280,392 238,404 C196,414 172,384 174,340 C176,298 202,262 206,220 C210,176 196,150 160,148 C116,146 86,170 46,160 C24,155 10,146 0,144 Z" fill="url(#hatch)"/>
+  <g font-size="11" fill="var(--mute)" font-family="sans-serif"><text x="250" y="380" text-anchor="middle">○○岬</text><text x="140" y="125">○○港</text></g>
+  <rect x="150" y="132" width="22" height="6" rx="2" fill="var(--landedge)"/></g>
+  ${PTS.map(pots).join('')}${PTS.map(pin).join('')}
+  <g transform="translate(330 440)" fill="#fff" opacity=".8"><path d="M0,-16 L6,0 L0,-4 L-6,0Z"/><text y="14" text-anchor="middle" font-size="11">N</text></g>`;
+}
+map.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)pick(g.dataset.id);else $('sheet').classList.add('min')});
+map.addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}});
+
+const sheet=$('sheet');
+function drawSheet(){
+ const p=PTS.find(q=>q.id===sel);
+ sheet.innerHTML=`<button class="grab" id="grab" aria-label="カードを開く・たたむ"><i></i></button>
+ <div class="sh-head"><h2>地点 ${p.id}</h2>${p.id===best.id?'<span class="badge">明日のおすすめ</span>':''}</div>
+ <p class="meta">水深 ${p.depth}m・つぼ ${p.pots}個</p>
+ <dl class="stars">${LAB.map((l,i)=>`<dt>${l}</dt><dd aria-label="${l} 5つ中${p.s[i]}">${star(p.s[i])}</dd>`).join('')}</dl>
+ <p class="hint">直近＝ここ1週間の獲れ高。荒れた日＝★が多いほど、波が高い日でも獲れる。</p>
+ <div class="haul">前回の引き上げ：${p.last}</div>
+ <h3>ほかの地点とくらべる</h3>
+ <table><thead><tr><th>地点</th>${LAB.map(l=>`<th>${l}</th>`).join('')}</tr></thead>
+ <tbody>${PTS.map(q=>`<tr class="row${q.id===sel?' sel':''}" data-id="${q.id}" tabindex="0"><td>${q.id}</td>${q.s.map(n=>`<td>${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></td>`).join('')}</tr>`).join('')}</tbody></table>
+ <button class="btn" id="assign">地点${p.id}に取ってきてもらう</button>`;
+ $('assign').onclick=()=>openN(p.id);
+ $('grab').onclick=()=>sheet.classList.toggle('min');
+}
+sheet.addEventListener('click',e=>{const r=e.target.closest('tr.row');if(r)pick(r.dataset.id)});
+sheet.addEventListener('keydown',e=>{const r=e.target.closest('tr.row');if(r&&e.key==='Enter')pick(r.dataset.id)});
+function pick(id){sel=id;sheet.classList.remove('min');drawMap();drawSheet();sheet.scrollTop=0}
+
+/* env */
+const dayEl=$('day'),hourEl=$('hour'),read=$('read'),chart=$('chart');
+function drawDay(){dayEl.innerHTML=DAYS.map((D,i)=>`<button aria-pressed="${i===dayI}" data-i="${i}">${D.name} ${md(D.date)}（${W8[D.date.getDay()]}）</button>`).join('')}
+dayEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dayI=+b.dataset.i;drawDay();drawEnv()});
+function readout(){
+ const D=DAYS[dayI],h=+hourEl.value,k=Math.min(Math.floor(h/3),7);
+ const t=tide(D,h),up=tide(D,h+.1)>t;
+ const w=D.wind[k];
+ read.innerHTML=`<span class="t">${hm(h)}</span>
+ <span><em>天気</em>${WXN[D.wx[k]]}</span><span><em>潮位</em>${Math.round(t)}cm ${up?'上げ':'下げ'}</span>
+ <span><em>風</em>${dirName(w[0])} ${w[1]}m/s</span><span><em>波</em>${interp(D.wave,h).toFixed(1)}m</span>
+ <span><em>水温</em>${interp(D.temp,h).toFixed(1)}℃</span>`;
+}
+const icon=(k,x,y)=>{
+ const cloud=`<path d="M-11,5 h22 a6,6 0 0 0 0,-12 a8,8 0 0 0 -15,-2 a6,6 0 0 0 -7,14z" fill="var(--mute)" opacity=".8"/>`;
+ if(k==='sun')return `<g transform="translate(${x} ${y})"><circle r="7" fill="#f6b21a"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-10" x2="0" y2="-13" stroke="#f6b21a" stroke-width="2" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
+ if(k==='cloud')return `<g transform="translate(${x} ${y})">${cloud}</g>`;
+ return `<g transform="translate(${x} ${y-3})">${cloud}<g stroke="var(--sea)" stroke-width="2" stroke-linecap="round"><line x1="-6" y1="9" x2="-8" y2="14"/><line x1="0" y1="9" x2="-2" y2="14"/><line x1="6" y1="9" x2="4" y2="14"/></g></g>`;
+};
+function drawEnv(){
+ const D=DAYS[dayI],Wd=chart.clientWidth,H=chart.clientHeight;if(!Wd)return;
+ const L=48,R=Wd-10,X=h=>L+(R-L)*h/24;
+ const rows=[['天気',0,40],['潮',44,170],['風',174,228],['波',232,310],['水温',314,394]];
+ const fs=Wd<340?12:13;
+ let s=`<g font-size="${fs}" fill="var(--ink)">`;
+ rows.forEach(([n,a,b],i)=>{s+=`<text x="4" y="${(a+b)/2+5}" font-weight="700">${n}</text>`;if(i)s+=`<line x1="${L}" x2="${R}" y1="${a-2}" y2="${a-2}" stroke="var(--line)"/>`});
+ [0,6,12,18,24].forEach(h=>{s+=`<line x1="${X(h)}" x2="${X(h)}" y1="0" y2="396" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(h)}" y="${H-6}" text-anchor="middle" fill="var(--mute)">${h}時</text>`});
+ s+='</g>';
+ D.wx.forEach((k,i)=>s+=icon(k,X(i*3+1.5),22));
+ const ty=v=>170-8-(v-30)/(220-30)*(170-44-24);
+ let p='';for(let h=0;h<=24.001;h+=.25)p+=(h?'L':'M')+X(h).toFixed(1)+','+ty(tide(D,h)).toFixed(1);
+ s+=`<path d="${p}L${R},168L${L},168Z" fill="var(--sea2)" opacity=".55"/><path d="${p}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ extremes(D).forEach(e=>{const x=Math.min(Math.max(X(e.t),L+30),R-30),y=ty(e.v);s+=`<circle cx="${X(e.t)}" cy="${y}" r="3.5" fill="var(--acc)"/><text x="${x}" y="${e.hi?y-8:y+16}" text-anchor="middle" font-size="12" fill="var(--ink)" style="paint-order:stroke;stroke:var(--app);stroke-width:4px">${e.hi?'満':'干'} ${hm(e.t)}</text>`});
+ D.wind.forEach(([d,v],i)=>{const x=X(i*3+1.5),len=8+v*1.6;s+=`<g transform="translate(${x} 194) rotate(${d+180})"><line x1="0" y1="${len/2}" x2="0" y2="${-len/2}" stroke="var(--acc)" stroke-width="2.5"/><path d="M0,${-len/2-6} L-5,${-len/2+2} L5,${-len/2+2}Z" fill="var(--acc)"/></g><text x="${x}" y="224" text-anchor="middle" font-size="11" fill="var(--mute)">${v}m/s</text>`});
+ const wy=v=>308-v/2.5*66;let wp='';
+ for(let h=0;h<=24.001;h+=.5)wp+=(h?'L':'M')+X(h).toFixed(1)+','+wy(interp(D.wave,h)).toFixed(1);
+ s+=`<path d="${wp}L${R},308L${L},308Z" fill="var(--sea)" opacity=".35"/><path d="${wp}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
+ s+=`<line x1="${L}" x2="${R}" y1="${wy(1.5)}" y2="${wy(1.5)}" stroke="var(--buoy)" stroke-dasharray="4 3"/><text x="${R}" y="${wy(1.5)-4}" text-anchor="end" font-size="12" fill="var(--buoy)">1.5m 荒れ</text>`;
+ const ky=v=>388-(v-15)/(18-15)*60;let kp='';
+ D.temp.forEach((v,i)=>kp+=(i?'L':'M')+X(i*3+1.5)+','+ky(v));
+ s+=`<path d="${kp}" fill="none" stroke="var(--buoy)" stroke-width="2"/>`;
+ D.temp.forEach((v,i)=>{if(Wd<360&&i%2)return;s+=`<circle cx="${X(i*3+1.5)}" cy="${ky(v)}" r="3" fill="var(--buoy)"/><text x="${X(i*3+1.5)}" y="${ky(v)-7}" text-anchor="middle" font-size="12" fill="var(--ink)">${v.toFixed(1)}</text>`});
+ const cx=X(+hourEl.value);
+ s+=`<line x1="${cx}" x2="${cx}" y1="0" y2="396" stroke="var(--buoy)" stroke-width="2"/><circle cx="${cx}" cy="${ty(tide(D,+hourEl.value))}" r="5" fill="var(--buoy)" stroke="#fff" stroke-width="2"/>`;
+ chart.innerHTML=s;readout();
+}
+hourEl.addEventListener('input',drawEnv);
+chart.addEventListener('pointerdown',e=>{const r=chart.getBoundingClientRect(),L=48,R=r.width-10;const h=Math.round(Math.min(Math.max((e.clientX-r.left-L)/(R-L)*24,0),24)*2)/2;hourEl.value=h;drawEnv()});
+const ro=new ResizeObserver(drawEnv);ro.observe(chart);
+
+/* tabs */
+function show(v){
+ $('v-map').hidden=v!=='map';$('v-env').hidden=v!=='env';
+ $('t-map').setAttribute('aria-selected',v==='map');$('t-env').setAttribute('aria-selected',v==='env');
+ if(v==='env')drawEnv();
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+/* drawer + notice */
+const drawer=$('drawer'),scrim=$('scrim'),notice=$('notice');
+const openD=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o)};
+$('menuBtn').onclick=()=>openD(true);scrim.onclick=()=>openD(false);$('mClose').onclick=()=>openD(false);
+$('mNotice').onclick=()=>{openD(false);openN(sel)};
+function openN(id){
+ const P=PTS.find(q=>q.id===id)||best,isBest=P.id===best.id;
+ const T=tomorrow,lowT=Math.min(...T.wave),hiW=Math.max(...T.wind.map(w=>w[1]));
+ $('card').innerHTML=`<svg width="96" height="80" viewBox="0 0 96 80" aria-hidden="true"><g fill="#e2553a"><ellipse cx="48" cy="30" rx="22" ry="20"/>${[-30,-16,-4,8,20,32].map((d,i)=>`<path d="M${40+i*3},44 q${d/2},14 ${d},${22+(i%2)*6}" stroke="#e2553a" stroke-width="6" fill="none" stroke-linecap="round"/>`).join('')}</g><circle cx="40" cy="30" r="4" fill="#fff"/><circle cx="56" cy="30" r="4" fill="#fff"/><circle cx="41" cy="31" r="2" fill="#0c2a3b"/><circle cx="57" cy="31" r="2" fill="#0c2a3b"/><ellipse cx="42" cy="20" rx="6" ry="3" fill="#fff" opacity=".35"/></svg>
+ <h2 id="nTitle">明日は<b>${P.id}</b>に<br>取ってきてもらうよ！</h2>
+ <p>${md(T.date)}（${W8[T.date.getDay()]}）の予定。${isBest?'アプリのおすすめと同じ地点です。':'アプリのおすすめは地点'+best.id+'です。'}</p>
+ <ul><li>地点${P.id}：直近${'★'.repeat(P.s[0])}・大物${'★'.repeat(P.s[1])}・数${'★'.repeat(P.s[2])}</li><li>波は ${lowT.toFixed(1)}〜${maxWave.toFixed(1)}m で穏やか${rough?'ではない':''}</li><li><b>${rough?'出漁は様子見':'出漁して大丈夫そう'}</b></li><li>風は最大 ${hiW}m/s</li></ul>
+ <button class="btn" id="nGo">地点${P.id}を地図で見る</button><button class="btn ghost" id="nEnv">明日の環境情報を見る</button>`;
+ notice.classList.add('on');
+ $('nGo').onclick=()=>{notice.classList.remove('on');show('map');pick(P.id)};
+ $('nEnv').onclick=()=>{notice.classList.remove('on');dayI=1;drawDay();show('env')};
+ $('nGo').focus();
+}
+notice.addEventListener('click',e=>{if(e.target===notice)notice.classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){notice.classList.remove('on');openD(false)}});
+
+drawMap();drawSheet();drawDay();
+}
+</script>
+</body>
+</html>
