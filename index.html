@@ -174,7 +174,9 @@ tr.sel td{background:var(--blue2)}
 .pots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .pot{border:0;background:#fff;border-radius:18px;padding:10px 4px 8px;display:grid;justify-items:center;gap:2px;min-height:128px;box-shadow:0 6px 16px rgba(10,50,80,.12);font-size:13px}
 .pot svg{width:70px;height:70px}
-.pot img{width:76px}
+.pot img{width:84px;height:64px;object-fit:contain;animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(18px) scale(.6);opacity:0}}
+.sum .catchimg{display:block;width:72%;max-width:240px;margin:-4px auto 6px;filter:drop-shadow(0 8px 10px rgba(10,50,80,.25))}
 .pot b{font-size:15px}
 .pot.hit{background:#fff1ea;animation:pop .4s}
 .pot.hit b{color:#c2410c}
@@ -467,9 +469,9 @@ function openR(){
  <p class="rhint" id="rhint">つぼを押して開けてみよう</p><div id="rsum"></div>`;
  result.classList.add('on');
  let opened=0;
- result.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{if(b.classList.contains('open'))return;const k=r[+b.dataset.i];b.classList.add('open',k?'hit':'miss');b.innerHTML=k?`<img src="tako.png" alt=""><b>入ってる！</b><span class="num">${k}kg</span>`:`<div class="empty">…</div><b>空っぽ</b><span>またね</span>`;
+ result.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{if(b.classList.contains('open'))return;const k=r[+b.dataset.i];b.classList.add('open',k?'hit':'miss');b.innerHTML=k?`<img src="tako-real.webp" alt="マダコ"><b>入ってる！</b><span class="num">${k}kg</span>`:`<div class="empty">…</div><b>空っぽ</b><span>またね</span>`;
   if(++opened===r.length){const n=r.filter(Boolean).length,t=r.reduce((a,b)=>a+b,0);$('rhint').textContent='';
-   $('rsum').innerHTML=`<div class="sum"><div class="big"><span class="num">${r.length}</span>つぼ中 <span class="num">${n}</span>つぼ当たり・合計 <span class="num">${t.toFixed(1)}</span>kg</div><p class="tip"><b>漁師のひとこと</b>${TIP[o.id]}</p><p class="mg">${n?'獲れたタコは、ぶつ切り・冷凍で家に届きます。':'空振りでも最低保証。決まった量のタコが家に届きます。'}</p></div><button class="btn" id="again">ほかの漁場も見てみる</button><button class="btn sub" id="rClose">閉じる</button>`;
+   $('rsum').innerHTML=`<div class="sum">${n?'<img class="catchimg" src="tako-real.webp" alt="獲れたマダコ">':''}<div class="big"><span class="num">${r.length}</span>つぼ中 <span class="num">${n}</span>つぼ当たり・合計 <span class="num">${t.toFixed(1)}</span>kg</div><p class="tip"><b>漁師のひとこと</b>${TIP[o.id]}</p><p class="mg">${n?'獲れたタコは、ぶつ切り・冷凍で家に届きます。':'空振りでも最低保証。決まった量のタコが家に届きます。'}</p></div><button class="btn" id="again">ほかの漁場も見てみる</button><button class="btn sub" id="rClose">閉じる</button>`;
    $('again').onclick=()=>{ordered=null;result.classList.remove('on');drawFoot();toast('次の漁場を選ぼう')};$('rClose').onclick=()=>result.classList.remove('on')}});
 }
 notice.addEventListener('click',e=>{if(e.target===notice)notice.classList.remove('on')});
