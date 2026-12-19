@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>e-fisher デモ</title>
+<title>E-FISHING デモ</title>
 <meta name="claude:search" content="たこつぼ漁のタコを漁場ごとに選んで漁師に頼めるスマホアプリの試作デモ。海図風の地図を指で動かして漁場A〜Dを選び、最近の水揚げや大物・数・荒れに強いかを見て、数量を決めて「明日Aで取ってきてもらう」を押す。環境情報の画面では天気・潮・風・波・水温を24時間分なぞって見られる。数字はすべてサンプル。">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="tako.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="e-fisher">
+<meta name="apple-mobile-web-app-title" content="E-FISHING">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Oswald:wght@700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday app for buyers ordering octopus; bright, calm, product-grade
    IDEA a modern nautical chart: pale sea bands by depth, harbour, cape, lighthouse, buoys
@@ -36,7 +36,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outl
 .bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 10px;flex:none}
 .logo{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 10px 2px 2px;border-radius:12px;min-height:44px}
 .logo img{width:46px;height:auto}
-.logo span{font:800 23px/1 Inter,sans-serif;letter-spacing:-.03em;color:var(--indigo)}
+.logo span{font:700 24px/1 Oswald,Impact,sans-serif;letter-spacing:.02em;color:var(--indigo)}
 .logo span b{color:var(--buoy)}
 .icon{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;border-radius:12px}
 .icon:hover,.logo:hover{background:var(--chip)}
@@ -146,7 +146,7 @@ tr.sel td{background:var(--blue2)}
 <div class="phone">
   <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
   <header class="bar">
-    <button class="logo" id="logo" aria-label="e-fisher 地図に戻る"><img src="tako.png" alt=""><span>e<b>-</b>fisher</span></button>
+    <button class="logo" id="logo" aria-label="E-FISHING 地図に戻る"><img src="tako.png" alt=""><span>E<b>-</b>FISHING</span></button>
     <button class="icon" id="menuBtn" aria-label="メニュー"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </header>
   <main>
@@ -187,9 +187,9 @@ tr.sel td{background:var(--blue2)}
     <button class="item" id="mClose">閉じる</button>
   </aside>
   <div class="notice" id="notice" role="dialog" aria-modal="true" aria-labelledby="nTitle"><div class="card" id="card"></div></div>
-  <div class="splash" id="splash"><img src="logo.png" alt="e-fisher"><p>漁場を選んで、タコを頼む</p></div>
+  <div class="splash" id="splash"><img src="logo.png" alt="E-FISHING"><p>漁場を選んで、タコを頼む</p></div>
 </div>
-<p class="note">e-fisher の試作デモ。漁場・★・天気・値段などの数字はすべてサンプルです。</p>
+<p class="note">E-FISHING の試作デモ。漁場・★・天気・値段などの数字はすべてサンプルです。</p>
 </div>
 <script>
 {
