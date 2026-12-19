@@ -321,7 +321,7 @@ function drawFoot(){
  const p=PTS.find(q=>q.id===sel);
  if(ordered){foot.innerHTML=`<div class="done"><b>頼み済み</b>　明日 地点${ordered.id}で <span class="num">${ordered.qty}</span>杯</div><button class="ghost" id="cancel">取り消す</button>`;$('cancel').onclick=()=>{ordered=null;drawFoot();toast('取り消しました')};return}
  foot.innerHTML=`<div class="qty"><button id="qm" aria-label="1杯へらす">−</button><output id="qv">${qty}<small>杯</small></output><button id="qp" aria-label="1杯ふやす">＋</button></div>
- <button class="order" id="order">明日 地点${p.id}で取ってきてもらう<small>1杯 約${PRICE.toLocaleString()}円・合計 約${(qty*PRICE).toLocaleString()}円（サンプル）</small></button>`;
+ <button class="order" id="order">明日 地点${p.id}で取ってきてもらう<small>1杯 約${PRICE.toLocaleString()}円・計 約${(qty*PRICE).toLocaleString()}円</small></button>`;
  $('qm').onclick=()=>{qty=Math.max(1,qty-1);drawFoot()};$('qp').onclick=()=>{qty=Math.min(20,qty+1);drawFoot()};
  $('order').onclick=()=>openN(p.id);
 }
