@@ -2,322 +2,413 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>e-fisher デモ</title>
-<meta name="claude:search" content="たこつぼ漁の漁師向けスマホアプリの試作デモ。海図の上の漁場A〜Dをタップすると、直近の獲れ高・大物・数・荒れた日の強さが星で出て、環境情報の画面では0〜24時のつまみで天気・潮・風・波・水温を見られる。地点のカードのボタンを押すと「明日はAに取ってきてもらうよ！」と知らせる。数字はすべて作り物。">
+<meta name="claude:search" content="たこつぼ漁のタコを漁場ごとに選んで漁師に頼めるスマホアプリの試作デモ。海図風の地図を指で動かして漁場A〜Dを選び、最近の水揚げや大物・数・荒れに強いかを見て、数量を決めて「明日Aで取ってきてもらう」を押す。環境情報の画面では天気・潮・風・波・水温を24時間分なぞって見られる。数字はすべてサンプル。">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="tako.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="e-fisher">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday tool for a fisher, calm and practical
-   IDEA a fishing chart (海図) with buoys: sea fields, sandy land, orange buoys marking pots
-   PICTURE the chart itself with pins A-D and pot lines; env view is a stacked 24h strip chart
-   COLOUR deep sea blue ground, sand land, buoy orange accent
-   TYPE Zen Maru Gothic for logo/headings + Zen Kaku Gothic New
+/* VOICE everyday app for buyers ordering octopus; bright, calm, product-grade
+   IDEA a modern nautical chart: pale sea bands by depth, harbour, cape, lighthouse, buoys
+   PICTURE the pannable chart with pins A-D; a bottom sheet with a fixed order bar
+   COLOUR white ground, sea blues #0a7bc2 / #8fd0ec, land sage, buoy orange #ff6a2b accent, logo indigo
+   TYPE Noto Sans JP for text, Inter for numbers and logo
    LAYOUT phone frame centred on wide screens; full screen under 500px */
-:root{color-scheme:light dark;
---bg:light-dark(#dfeef5,#04121b);
---app:light-dark(#ffffff,#0a1c28);
---ink:light-dark(#0c2a3b,#e4f1f7);
---mute:light-dark(#5b7686,#8fa9b7);
---line:light-dark(#d3e3ea,#1e3a4b);
---sea:light-dark(#2b86bd,#0e4766);
---sea2:light-dark(#9fd2ea,#145a80);
---deep:light-dark(#0b5a8a,#0a3550);
---land:light-dark(#efe2c4,#25343a);
---landedge:light-dark(#c9b183,#3d5058);
---buoy:#ff6a2b;
---chip:light-dark(#eef6fa,#102a3a);
---acc:light-dark(#0b5a8a,#8fd0f0)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#eef4f8;--app:#ffffff;--ink:#0f2433;--mute:#5d7282;--line:#e2eaef;--chip:#f2f7fa;--blue:#0a7bc2;--blue2:#e3f2fb;--indigo:#2a2a9e;--land:#e8eedb;--landedge:#b9c49d;--buoy:#ff6a2b;--buoy2:#fff1ea;--ok:#12805c;--ok2:#e5f5ee}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.num{font-family:Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
 .stage{min-height:100%;display:grid;place-items:center;padding:24px 16px;gap:12px}
-.phone{position:relative;width:390px;height:min(820px,calc(100vh - 80px));min-height:640px;background:var(--app);border-radius:40px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 10px #10232f,0 24px 60px rgba(4,30,46,.35)}
+.phone{position:relative;width:390px;height:min(820px,calc(100vh - 80px));min-height:640px;background:var(--app);border-radius:44px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 10px #1b2a35,0 30px 70px rgba(10,50,80,.28)}
 .note{margin:0;font-size:13px;color:var(--mute);text-align:center}
-.status{display:flex;justify-content:space-between;padding:12px 28px 4px;font-size:13px;font-weight:700}
-.bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 8px 18px;border-bottom:1px solid var(--line)}
-.logo{font:700 26px/1 "Zen Maru Gothic",sans-serif;letter-spacing:-.02em;color:var(--acc)}
-.logo b{color:var(--buoy)}
+.status{display:flex;justify-content:space-between;padding:14px 30px 2px;font:700 14px Inter,sans-serif}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 10px;flex:none}
+.logo{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 10px 2px 2px;border-radius:12px;min-height:44px}
+.logo img{width:46px;height:auto}
+.logo span{font:800 23px/1 Inter,sans-serif;letter-spacing:-.03em;color:var(--indigo)}
+.logo span b{color:var(--buoy)}
 .icon{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;border-radius:12px}
-.icon:hover{background:var(--chip)}
+.icon:hover,.logo:hover{background:var(--chip)}
 main{position:relative;overflow:hidden;flex:1}
 .view{position:absolute;inset:0}
 .view[hidden]{display:none}
-#map{position:absolute;inset:0;width:100%;height:100%;display:block}
-.where{position:absolute;left:12px;top:10px;background:var(--app);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-.where b{font-size:16px}
-.pin{cursor:pointer}
-.pin:focus{outline:none}
-.pin:focus-visible .ring{stroke:var(--buoy);stroke-width:3}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:56%;overflow-y:auto;background:var(--app);border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:8px 16px 16px;transition:transform .25s}
-.sheet.min{transform:translateY(calc(100% - 112px))}
-.grab{display:block;width:100%;border:0;background:none;padding:4px 0 8px}
-.grab i{display:block;margin:auto;width:40px;height:5px;border-radius:3px;background:var(--line)}
-.sh-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.sh-head h2{margin:0;font:700 24px/1.1 "Zen Maru Gothic",sans-serif}
-.badge{background:var(--buoy);color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px}
-.meta{margin:2px 0 10px;font-size:14px;color:var(--mute)}
-.stars{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin:0}
-.stars dt{font-size:15px}
-.stars dd{margin:0;font-size:22px;letter-spacing:2px;color:var(--buoy);white-space:nowrap}
-.stars dd s{text-decoration:none;color:var(--line)}
-.hint{font-size:13px;color:var(--mute);margin:6px 0 12px}
-.haul{background:var(--chip);border-radius:12px;padding:8px 12px;font-size:14px}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;background:#7cc4e6;cursor:grab}
+#map.drag{cursor:grabbing}
+.chip{position:absolute;left:12px;top:10px;right:68px;background:rgba(255,255,255,.96);border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px rgba(10,50,80,.14);font-size:13px;line-height:1.4;pointer-events:none}
+.chip b{font-size:14px}
+.go{display:flex;align-items:center;gap:6px;margin-top:3px;color:var(--ok);font-weight:700}
+.go i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.tools{position:absolute;right:12px;top:10px;display:flex;flex-direction:column;gap:8px}
+.tbtn{width:46px;height:46px;border-radius:14px;border:0;background:#fff;box-shadow:0 4px 14px rgba(10,50,80,.14);display:grid;place-items:center;font:700 20px Inter,sans-serif;color:var(--ink)}
+.compass{pointer-events:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--app);border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(10,50,80,.16);display:flex;flex-direction:column;height:200px;transition:height .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.dragging{transition:none}
+.sh-top{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:0 16px 8px;flex:none}
+.grab{display:block;width:100%;border:0;background:none;padding:10px 0 8px}
+.grab i{display:block;margin:auto;width:44px;height:5px;border-radius:3px;background:#c9d6de}
+.sh-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh-head h2{margin:0;font:700 22px/1.2 "Noto Sans JP",sans-serif}
+.badge{background:var(--buoy);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px}
+.meta{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.why{margin:6px 0 0;font-size:14px;background:var(--buoy2);border-radius:10px;padding:6px 10px}
+.why b{color:#c2410c;margin-right:6px}
+.sh-body{flex:1;overflow-y:auto;padding:4px 16px 12px;overscroll-behavior:contain}
+.stars{display:grid;grid-template-columns:auto auto 1fr;gap:6px 12px;align-items:center;margin:6px 0 0}
+.stars dt{font-size:14px;font-weight:500}
+.stars dd{margin:0}
+.stars .st{font-size:19px;letter-spacing:1px;color:var(--buoy);white-space:nowrap}
+.stars .st s{text-decoration:none;color:#dfe7ec}
+.stars .w{font-size:13px;color:var(--mute);text-align:right}
+.haul{margin-top:12px;background:var(--chip);border-radius:12px;padding:8px 12px;font-size:14px}
 h3{font-size:15px;margin:16px 0 6px}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-weight:400;color:var(--mute);text-align:left;padding:4px 2px;font-size:13px}
-td{padding:7px 2px;border-top:1px solid var(--line);white-space:nowrap;color:var(--buoy);letter-spacing:1px}
-td:first-child{color:var(--ink);font-weight:700;letter-spacing:0}
-td s{text-decoration:none;color:var(--line)}
+th{font-weight:500;color:var(--mute);padding:4px 2px;font-size:12px;text-align:center}
+th:first-child{text-align:left}
+td{padding:8px 2px;border-top:1px solid var(--line);text-align:center;font:600 15px Inter,sans-serif}
+td:first-child{text-align:left;font-weight:800}
+td.top{color:#c2410c}
+td.top span{background:var(--buoy2);border-radius:8px;padding:2px 8px}
 tr.row{cursor:pointer}
-tr.row:hover td,tr.sel td{background:var(--chip)}
-.env{overflow-y:auto;padding:14px 16px 20px}
-.env h2{margin:0;font:700 24px/1.1 "Zen Maru Gothic",sans-serif}
-.seg{display:flex;gap:6px;margin:10px 0}
-.seg button{flex:1;min-height:40px;border:1px solid var(--line);background:none;border-radius:10px}
-.seg button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
-.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;background:var(--chip);border-radius:14px;padding:10px 14px;font-size:14px}
-.read .t{grid-column:1/-1;font:700 28px/1.1 "Zen Maru Gothic",sans-serif;font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--blue2)}
+.legend{font-size:12px;color:var(--mute);margin:6px 0 0}
+.foot{flex:none;border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;align-items:center;gap:10px;background:#fff}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:14px;flex:none}
+.qty button{width:38px;height:48px;border:0;background:none;font:700 20px Inter,sans-serif;color:var(--blue)}
+.qty output{min-width:42px;text-align:center;font:700 16px Inter,sans-serif}
+.qty output small{font:500 12px "Noto Sans JP",sans-serif}
+.order{flex:1;min-height:50px;border:0;border-radius:14px;background:var(--buoy);color:#fff;font-weight:700;font-size:15px;line-height:1.25;padding:4px 10px;box-shadow:0 6px 16px rgba(255,106,43,.35)}
+.order small{display:block;font:500 12px "Noto Sans JP",sans-serif;opacity:.92}
+.done{flex:1;font-size:14px}
+.done b{color:var(--ok)}
+.ghost{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 14px;font-weight:500}
+.env{overflow-y:auto;padding:12px 16px 20px}
+.verdict{display:flex;align-items:center;gap:12px;background:var(--ok2);border-radius:18px;padding:10px 14px}
+.verdict.bad{background:#fdecec}
+.verdict img{width:58px;flex:none}
+.verdict .big{font:700 20px/1.25 "Noto Sans JP",sans-serif;color:var(--ok)}
+.verdict.bad .big{color:#c0392b}
+.verdict p{margin:2px 0 0;font-size:13px}
+.seg{display:flex;gap:6px;margin:12px 0 10px;background:var(--chip);border-radius:14px;padding:4px}
+.seg button{flex:1;min-height:40px;border:0;background:none;border-radius:10px;font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(10,50,80,.12);color:var(--blue);font-weight:700}
+.read{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:2px 12px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:14px}
+.read .t{grid-row:span 3;font:800 30px/1 Inter,sans-serif;color:var(--blue);padding-right:4px}
 .read span{white-space:nowrap}
-.read em{font-style:normal;color:var(--mute);margin-right:6px}
-input[type=range]{width:100%;margin:12px 0 4px;accent-color:var(--buoy);height:32px}
-.fig{position:relative;height:420px;margin-top:4px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
-.src{font-size:13px;color:var(--mute);margin:8px 0 0}
-.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:var(--app)}
-.tabs button{border:0;background:none;min-height:60px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;color:var(--mute);padding:6px 0 10px}
-.tabs button[aria-selected=true]{color:var(--acc);background:var(--chip);font-weight:700}
-.scrim{position:absolute;inset:0;background:rgba(3,20,30,.45);display:none;z-index:5}
+.read em{font-style:normal;color:var(--mute);margin-right:6px;font-size:13px}
+.fig{position:relative;height:372px;margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:ew-resize}
+.src{font-size:12px;color:var(--mute);margin:6px 0 0}
+.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom,0)}
+.tabs button{border:0;background:none;min-height:58px;display:grid;place-items:center;align-content:center;gap:2px;font-size:12px;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--blue);font-weight:700}
+.scrim{position:absolute;inset:0;background:rgba(10,30,45,.4);display:none;z-index:5}
 .scrim.on{display:block}
-.drawer{position:absolute;top:0;right:0;bottom:0;width:78%;background:var(--app);z-index:6;transform:translateX(105%);transition:transform .25s;padding:16px;display:flex;flex-direction:column;gap:6px}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:78%;background:#fff;z-index:6;transform:translateX(105%);transition:transform .25s;padding:20px 16px;display:flex;flex-direction:column;gap:8px}
 .drawer.on{transform:none}
-.drawer h2{font:700 20px/1.2 "Zen Maru Gothic",sans-serif;margin:4px 0 10px}
-.drawer .item{display:block;width:100%;text-align:left;border:0;background:var(--chip);border-radius:12px;padding:12px;min-height:44px}
-.drawer .item small{display:block;color:var(--mute);font-size:13px}
-.notice{position:absolute;inset:0;z-index:7;display:none;place-items:center;padding:24px;background:rgba(3,20,30,.5)}
+.drawer h2{font:700 18px/1.2 "Noto Sans JP",sans-serif;margin:30px 0 8px}
+.drawer .item{display:block;width:100%;text-align:left;border:0;background:var(--chip);border-radius:14px;padding:12px;min-height:44px}
+.drawer .item small{display:block;color:var(--mute);font-size:12px}
+.notice{position:absolute;inset:0;z-index:7;display:none;place-items:center;padding:22px;background:rgba(10,30,45,.45)}
 .notice.on{display:grid}
-.card{background:var(--app);border-radius:24px;padding:20px 20px 16px;text-align:center;width:100%;max-width:320px;animation:pop .35s ease-out}
-.card h2{margin:4px 0 6px;font:700 22px/1.35 "Zen Maru Gothic",sans-serif;text-wrap:balance}
-.card h2 b{color:var(--buoy);font-size:40px;vertical-align:-4px;margin:0 2px}
-.card p{margin:0 0 6px;font-size:14px;color:var(--mute);text-align:left}
-.card ul{text-align:left;font-size:14px;margin:6px 0 14px;padding-left:1.2em}
-.btn{display:block;width:100%;min-height:46px;border:0;border-radius:14px;background:var(--buoy);color:#fff;font-weight:700;margin-top:8px}
-.btn.ghost{background:var(--chip);color:var(--ink)}
-@keyframes pop{from{transform:translateY(20px) scale(.96);opacity:0}}
-@media(prefers-reduced-motion:reduce){.card{animation:none}.sheet,.drawer{transition:none}}
-@media(max-width:500px){.stage{padding:0;display:block;height:100%}.phone{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}.status{display:none}.note{display:none}}
+.card{background:#fff;border-radius:26px;padding:16px 18px 14px;text-align:center;width:100%;max-width:330px;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.card img{width:120px}
+.card h2{margin:2px 0 4px;font:700 21px/1.4 "Noto Sans JP",sans-serif;text-wrap:balance}
+.card h2 b{color:var(--buoy);font:800 34px/1 Inter,sans-serif;vertical-align:-3px;margin:0 2px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;font-size:14px;margin:10px 0 12px;background:var(--chip);border-radius:14px;padding:10px 12px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.btn{display:block;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--buoy);color:#fff;font-weight:700;margin-top:8px}
+.btn.sub{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 16px;font-size:14px;z-index:8;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.splash{position:absolute;inset:0;z-index:9;background:#fff;display:grid;place-items:center;align-content:center;gap:14px;transition:opacity .4s}
+.splash img{width:min(260px,70%)}
+.splash p{margin:0;color:var(--mute);font-size:14px}
+.splash.off{opacity:0;pointer-events:none}
+@keyframes pop{from{transform:translateY(16px) scale(.97);opacity:0}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.sheet,.drawer,.splash{transition:none}}
+@media(max-width:500px){.stage{padding:0;display:block;height:100%}.phone{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}.status,.note{display:none}.bar{padding-top:max(6px,env(safe-area-inset-top,0px))}}
 </style>
 </head>
 <body>
 <div class="stage">
-<div class="phone" id="phone">
+<div class="phone">
   <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
   <header class="bar">
-    <div class="logo">e<b>-</b>fisher</div>
-    <button class="icon" id="menuBtn" aria-label="メニュー"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <button class="logo" id="logo" aria-label="e-fisher 地図に戻る"><img src="tako.png" alt=""><span>e<b>-</b>fisher</span></button>
+    <button class="icon" id="menuBtn" aria-label="メニュー"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </header>
   <main>
     <section class="view" id="v-map">
-      <svg id="map" viewBox="0 0 360 600" preserveAspectRatio="xMidYMid slice" aria-label="漁場の海図"></svg>
-      <div class="where"><b>三重県○○市</b><br>たこつぼ漁</div>
-      <div class="sheet" id="sheet"></div>
+      <svg id="map" viewBox="0 0 360 600" preserveAspectRatio="xMidYMin slice" aria-label="漁場の海図。指でずらす・2本指で拡大できます"><g id="world"></g></svg>
+      <div class="chip"><b>三重県○○市</b>・たこつぼ漁<span class="go" id="goLine"></span></div>
+      <div class="tools">
+        <div class="tbtn compass" role="img" aria-label="北は上"><svg width="32" height="32" viewBox="0 0 32 32"><text x="16" y="10" text-anchor="middle" font-size="9" font-weight="800" fill="#e8452c" font-family="Inter,sans-serif">N</text><path d="M16 11 L20 22 L16 20 L12 22Z" fill="#e8452c"/><path d="M16 29 L12 22 L16 20 L20 22Z" fill="#c9d6de"/></svg></div>
+        <button class="tbtn" id="zin" aria-label="拡大">＋</button>
+        <button class="tbtn" id="zout" aria-label="縮小">−</button>
+        <button class="tbtn" id="zfit" aria-label="全体を表示"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+      </div>
+      <div class="sheet" id="sheet">
+        <div class="sh-top" id="shTop"></div>
+        <div class="sh-body" id="shBody"></div>
+        <div class="foot" id="foot"></div>
+      </div>
     </section>
     <section class="view env" id="v-env" hidden>
-      <h2>環境情報</h2>
+      <div class="verdict" id="verdict"></div>
       <div class="seg" id="day"></div>
       <div class="read" id="read"></div>
-      <input type="range" id="hour" min="0" max="24" step="0.5" value="6" aria-label="時刻">
-      <p class="src" style="margin:0">つまみを動かすと、時刻とグラフのオレンジの線が動きます。</p>
-      <div class="fig"><svg id="chart" aria-label="天気・潮・風・波・水温の24時間グラフ"></svg></div>
-      <p class="src">数字はすべてデモ用の作り物です。</p>
+      <div class="fig"><svg id="chart" tabindex="0" aria-label="天気・潮・風・波・水温の24時間グラフ。なぞると時刻が変わります"></svg></div>
+      <p class="src">数字はすべてデモ用のサンプルです。</p>
     </section>
+    <div class="toast" id="toast"></div>
   </main>
   <nav class="tabs" role="tablist">
-    <button role="tab" id="t-map" aria-selected="true" data-v="map"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="var(--app)"/></svg>地図</button>
-    <button role="tab" id="t-env" aria-selected="false" data-v="env"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7" r="1.5" fill="currentColor"/></svg>環境情報</button>
+    <button role="tab" id="t-map" aria-selected="true" data-v="map"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>地図</button>
+    <button role="tab" id="t-env" aria-selected="false" data-v="env"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="12" cy="6" r="3"/></svg>環境情報</button>
   </nav>
   <div class="scrim" id="scrim"></div>
   <aside class="drawer" id="drawer" aria-label="メニュー">
     <h2>メニュー</h2>
-    <button class="item" id="mNotice">明日の予定を見る<small>いま選んでいる地点で出します</small></button>
     <button class="item">場所：三重県○○市<small>デモでは変えられません</small></button>
     <button class="item">漁法：たこつぼ<small>デモでは変えられません</small></button>
+    <button class="item">頼んだもの<small>このデモでは画面を閉じると消えます</small></button>
     <button class="item" id="mClose">閉じる</button>
   </aside>
-  <div class="notice" id="notice" role="dialog" aria-modal="true" aria-labelledby="nTitle">
-    <div class="card" id="card"></div>
-  </div>
+  <div class="notice" id="notice" role="dialog" aria-modal="true" aria-labelledby="nTitle"><div class="card" id="card"></div></div>
+  <div class="splash" id="splash"><img src="logo.png" alt="e-fisher"><p>漁場を選んで、タコを頼む</p></div>
 </div>
-<p class="note">e-fisher の試作デモ。地点・★・天気などの数字はすべて作り物です。</p>
+<p class="note">e-fisher の試作デモ。漁場・★・天気・値段などの数字はすべてサンプルです。</p>
 </div>
 <script>
 {
 const $=id=>document.getElementById(id);
-const PTS=[
- {id:'A',x:66,y:215,depth:18,pots:120,s:[4,2,2,1],last:'12/7 マダコ 9杯（最大 1.6kg）',rot:-20},
- {id:'B',x:72,y:350,depth:24,pots:100,s:[1,3,2,3],last:'12/5 マダコ 3杯（最大 2.4kg）',rot:15},
- {id:'C',x:205,y:446,depth:30,pots:150,s:[2,3,3,2],last:'12/6 マダコ 6杯（最大 2.0kg）',rot:-8},
- {id:'D',x:312,y:225,depth:15,pots:80,s:[3,1,4,4],last:'12/8 マダコ 7杯（最大 1.1kg）',rot:70}
-];
-const LAB=['直近','大物','数','荒れた日'];
-const star=n=>'★'.repeat(n)+'<s>'+'★'.repeat(5-n)+'</s>';
 const pad=n=>String(n).padStart(2,'0');
 const hm=h=>Math.floor(h)+':'+pad(Math.round((h%1)*60));
-
-/* environment data (made up) */
 const now=new Date();
-const tmr=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+const addD=n=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+n);
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 const W8=['日','月','火','水','木','金','土'];
+const mdw=d=>md(d)+'（'+W8[d.getDay()]+'）';
+const PRICE=1200;
+
+/* fishing spots (sample) */
+const PTS=[
+ {id:'A',x:62,y:178,depth:18,pots:120,s:[4,2,2,1],ago:2,catch:9,max:1.6,rot:-18},
+ {id:'B',x:74,y:292,depth:24,pots:100,s:[1,3,2,3],ago:4,catch:3,max:2.4,rot:12},
+ {id:'C',x:196,y:384,depth:30,pots:150,s:[2,3,3,2],ago:3,catch:6,max:2.0,rot:-6},
+ {id:'D',x:326,y:300,depth:15,pots:80,s:[3,1,4,4],ago:1,catch:7,max:1.1,rot:72}
+];
+const LAB=['最近の水揚げ','大物が出る','数がそろう','荒れに強い'];
+const SHORT=['最近','大物','数','荒れ'];
+const WORDS=[['ほぼない','少ない','ふつう','多い','とても多い'],['まれ','少ない','ときどき','よく出る','とてもよく出る'],['そろわない','少なめ','ふつう','そろう','よくそろう'],['荒れると無理','弱い','ふつう','強い','とても強い']];
+const star=n=>'★'.repeat(n)+'<s>'+'★'.repeat(5-n)+'</s>';
+
+/* environment (sample) */
 const DAYS=[
- {name:'今日',date:now,hi:4.7,amp:72,mean:118,wx:['cloud','cloud','sun','sun','cloud','cloud','rain','rain'],
+ {name:'今日',date:addD(0),hi:4.7,amp:72,mean:118,wx:['cloud','cloud','sun','sun','cloud','cloud','rain','rain'],
   wind:[[0,6],[20,7],[30,8],[45,7],[60,6],[300,5],[320,6],[340,7]],wave:[1.3,1.4,1.6,1.5,1.3,1.2,1.4,1.5],temp:[16.1,15.9,16.0,16.6,17.0,16.8,16.5,16.3]},
- {name:'明日',date:tmr,hi:5.5,amp:68,mean:120,wx:['sun','sun','sun','sun','sun','cloud','cloud','sun'],
+ {name:'明日',date:addD(1),hi:5.5,amp:68,mean:120,wx:['sun','sun','sun','sun','sun','cloud','cloud','sun'],
   wind:[[20,3],[30,3],[45,2],[90,3],[135,4],[160,3],[180,2],[200,2]],wave:[0.6,0.6,0.5,0.5,0.6,0.7,0.6,0.5],temp:[16.4,16.3,16.5,17.0,17.3,17.1,16.8,16.6]}
 ];
 const WXN={sun:'晴れ',cloud:'くもり',rain:'雨'};
 const DIR=['北','北東','東','南東','南','南西','西','北西'];
 const dirName=d=>DIR[Math.round(((d%360)+360)%360/45)%8];
 const tide=(D,h)=>D.mean+D.amp*Math.cos(2*Math.PI*(h-D.hi)/12.42);
-const interp=(arr,h)=>{const p=Math.min(Math.max(h/3-.5,0),arr.length-1),i=Math.floor(p),f=p-i;return arr[i]+(arr[Math.min(i+1,arr.length-1)]-arr[i])*f};
-const extremes=D=>{const out=[];for(let k=-2;k<5;k++){const t=D.hi+k*6.21;if(t>=0&&t<=24)out.push({t,hi:k%2===0,v:tide(D,t)})}return out};
-
-/* recommendation */
-const tomorrow=DAYS[1];
-const maxWave=Math.max(...tomorrow.wave);
-const rough=maxWave>=1.5;
-const score=p=>p.s[0]*2+p.s[1]+p.s[2]+(rough?p.s[3]*2:0);
+const interp=(a,h)=>{const p=Math.min(Math.max(h/3-.5,0),a.length-1),i=Math.floor(p),f=p-i;return a[i]+(a[Math.min(i+1,a.length-1)]-a[i])*f};
+const extremes=D=>{const o=[];for(let k=-2;k<5;k++){const t=D.hi+k*6.21;if(t>=0&&t<=24)o.push({t,hi:k%2===0,v:tide(D,t)})}return o};
+const sea=D=>{const wv=Math.max(...D.wave),wd=Math.max(...D.wind.map(w=>w[1]));return {wv,wvMin:Math.min(...D.wave),wd,ok:wv<1.5&&wd<8}};
+const TM=DAYS[1],TS=sea(TM);
+const score=p=>p.s[0]*2+p.s[1]+p.s[2]+(TS.ok?0:p.s[3]*2);
 const best=PTS.slice().sort((a,b)=>score(b)-score(a))[0];
+const why=p=>{if(p.id===best.id)return '<b>おすすめの理由</b>最近の水揚げがいちばん多く、明日は海も穏やか';const i=p.s.indexOf(Math.max(...p.s));return '<b>この地点の強み</b>'+LAB[i]+'（'+WORDS[i][p.s[i]-1]+'）'};
 
-let sel=best.id,dayI=1;
+let sel=best.id,qty=3,ordered=null,dayI=1,hour=6;
 
-/* map */
-const map=$('map');
-function drawMap(){
- const pots=(p)=>{let s='';for(let i=0;i<7;i++)s+=`<circle cx="${-30+i*10}" cy="0" r="2.6"/>`;return `<g transform="translate(${p.x} ${p.y+26}) rotate(${p.rot})" fill="var(--deep)" opacity=".75"><line x1="-36" y1="0" x2="36" y2="0" stroke="var(--deep)" stroke-dasharray="3 3"/>${s}</g>`};
- const contour=[60,110,160].map((o,i)=>`<path d="M0,${170+o} C80,${150+o} 120,${200+o} 160,${330+o*.8} S300,${430+o*.5} 360,${300+o}" fill="none" stroke="#fff" stroke-opacity="${.22-i*.05}" stroke-width="1.5"/>`).join('');
- const pin=p=>{const on=p.id===sel,b=p.id===best.id;return `<g class="pin" tabindex="0" role="button" aria-label="地点${p.id}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">
-  <ellipse cx="0" cy="12" rx="9" ry="3" fill="#000" opacity=".2"/>
-  ${on?'<circle class="ring" cx="0" cy="-13" r="25" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>':'<circle class="ring" cx="0" cy="-13" r="25" fill="none" stroke="none"/>'}
-  <path d="M0,10 C0,10 -18,-3 -18,-14 C-18,-24 -10,-32 0,-32 C10,-32 18,-24 18,-14 C18,-3 0,10 0,10Z" fill="${b?'var(--buoy)':'var(--deep)'}" stroke="#fff" stroke-width="2.5"/>
-  <text x="0" y="-8" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="Zen Maru Gothic,sans-serif">${p.id}</text></g>`};
- map.innerHTML=`<defs>
-  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sea2)"/><stop offset="1" stop-color="var(--sea)"/></linearGradient>
-  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="10" stroke="var(--landedge)" stroke-width="2" opacity=".5"/></pattern></defs>
-  <rect width="360" height="600" fill="url(#sea)"/>${contour}<g transform="translate(0 -30)">
-  <path id="land" d="M0,0 H360 V150 C340,140 318,150 300,168 C282,188 284,232 290,280 C298,338 280,392 238,404 C196,414 172,384 174,340 C176,298 202,262 206,220 C210,176 196,150 160,148 C116,146 86,170 46,160 C24,155 10,146 0,144 Z" fill="var(--land)" stroke="var(--landedge)" stroke-width="2.5"/>
-  <path d="M0,0 H360 V150 C340,140 318,150 300,168 C282,188 284,232 290,280 C298,338 280,392 238,404 C196,414 172,384 174,340 C176,298 202,262 206,220 C210,176 196,150 160,148 C116,146 86,170 46,160 C24,155 10,146 0,144 Z" fill="url(#hatch)"/>
-  <g font-size="11" fill="var(--mute)" font-family="sans-serif"><text x="250" y="380" text-anchor="middle">○○岬</text><text x="140" y="125">○○港</text></g>
-  <rect x="150" y="132" width="22" height="6" rx="2" fill="var(--landedge)"/></g>
-  ${PTS.map(pots).join('')}${PTS.map(pin).join('')}
-  <g transform="translate(330 440)" fill="#fff" opacity=".8"><path d="M0,-16 L6,0 L0,-4 L-6,0Z"/><text y="14" text-anchor="middle" font-size="11">N</text></g>`;
+/* ---------- map ---------- */
+const COAST="M0,0 H360 V120 C345,112 325,118 308,132 C292,146 290,180 294,214 C299,262 286,312 252,326 C218,338 196,318 196,284 C196,250 214,222 216,190 C218,150 204,124 172,120 C150,117 136,121 120,124 C90,128 44,114 0,108 Z";
+const world=$('world'),map=$('map');
+const V={s:1,x:0,y:0},VB={w:360,h:600};
+function drawWorld(){
+ const contour=[[48,'10m'],[96,'20m'],[150,'30m']].map(([o,l],i)=>`<path d="M-40,${150+o} C60,${130+o} 120,${190+o*.7} 170,${360+o*.6} S300,${430+o*.4} 400,${300+o*.5}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-dasharray="${i?'4 4':'0'}"/><text x="${30+i*8}" y="${156+o}" font-size="9" fill="#1f6d96" font-family="Inter,sans-serif">${l}</text>`).join('');
+ const houses=[[100,96],[112,92],[124,98],[136,90],[150,96],[162,90],[106,82],[128,80],[146,78],[90,88],[176,98],[188,90]].map(([x,y])=>`<rect x="${x}" y="${y}" width="8" height="6" rx="1" fill="#c3cab5"/>`).join('');
+ const rocks=[[222,330],[230,336],[214,334],[300,236],[296,244],[303,252],[238,334]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="#7f8c94"/>`).join('');
+ const pots=p=>{let s='';for(let i=0;i<7;i++)s+=`<circle cx="${-30+i*10}" r="2.4"/>`;return `<g transform="translate(${p.x} ${p.y+30}) rotate(${p.rot})" fill="#0a5f96" opacity=".75"><line x1="-34" x2="34" stroke="#0a5f96" stroke-dasharray="3 3"/>${s}<circle cx="-36" r="3.2" fill="#ff6a2b"/><circle cx="36" r="3.2" fill="#ff6a2b"/></g>`};
+ world.innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9def3"/><stop offset="1" stop-color="#5fb4dd"/></linearGradient>
+  <pattern id="hill" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#9fb07f" opacity=".6"/></pattern></defs>
+  <rect x="-400" y="-400" width="1160" height="1400" fill="url(#sg)"/>
+  <path d="${COAST}" fill="none" stroke="#c6ebf8" stroke-width="56" stroke-linejoin="round"/>
+  <path d="${COAST}" fill="none" stroke="#dcf3fb" stroke-width="26" stroke-linejoin="round"/>
+  ${contour}
+  <path d="M0,108 C44,114 90,128 120,124" fill="none" stroke="#f3dfa8" stroke-width="9" stroke-linecap="round"/>
+  <path d="${COAST}" fill="var(--land)" stroke="var(--landedge)" stroke-width="1.5"/>
+  <rect x="-400" y="-400" width="1160" height="400" fill="var(--land)"/>
+  <ellipse cx="300" cy="56" rx="44" ry="26" fill="url(#hill)" stroke="#c4cfa8"/><ellipse cx="300" cy="56" rx="24" ry="13" fill="none" stroke="#c4cfa8"/>
+  <path d="M0,70 C60,74 120,66 180,70 C220,72 250,100 258,140 C262,180 246,230 238,280" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M0,70 C60,74 120,66 180,70 C220,72 250,100 258,140 C262,180 246,230 238,280" fill="none" stroke="#d9cfa9" stroke-width="1"/>
+  ${houses}
+  <path d="M138,124 L174,121 L172,144 L152,150 L138,146Z" fill="#dcf3fb"/>
+  <path d="M136,122 L136,150 L150,154" fill="none" stroke="#66737b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M176,119 L174,146 L160,154" fill="none" stroke="#66737b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" stroke="#3d6b85" stroke-width=".8"><path d="M144,130 h10 l-2,4 h-6z"/><path d="M157,127 h9 l-2,4 h-6z"/><path d="M149,138 h10 l-2,4 h-6z"/></g>
+  ${rocks}
+  <g transform="translate(226 316)"><path d="M4,-8 L20,-15 L20,-1Z" fill="#ffd54a" opacity=".55"/><path d="M-3,10 L-2,-6 L2,-6 L3,10Z" fill="#fff" stroke="#55626b"/><rect x="-3" y="-10" width="6" height="4" fill="#e8452c"/></g>
+  <g font-size="11" font-weight="700" fill="#33444f">
+   <text x="156" y="112" text-anchor="middle">○○漁港</text><text x="34" y="40">○○町</text><text x="300" y="60" text-anchor="middle" font-size="10" font-weight="500">○○山</text><text x="214" y="302" font-size="9" font-weight="500" text-anchor="end">灯台</text>
+  </g>
+  <g font-weight="700" fill="#1f5878"><text x="246" y="352" font-size="11">○○岬</text><text x="96" y="236" font-size="12" opacity=".75">○○湾</text></g>
+  ${PTS.map(pots).join('')}<g id="pins"></g>`;
+ drawPins();
 }
-map.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)pick(g.dataset.id);else $('sheet').classList.add('min')});
+function drawPins(){
+ const k=1/Math.sqrt(V.s);
+ $('pins').innerHTML=PTS.map(p=>{const on=p.id===sel,b=p.id===best.id;return `<g class="pin" tabindex="0" role="button" aria-label="地点${p.id}" data-id="${p.id}" transform="translate(${p.x} ${p.y}) scale(${k})" style="cursor:pointer">
+  <ellipse cy="12" rx="9" ry="3" fill="#000" opacity=".18"/>${on?'<circle cy="-14" r="27" fill="#fff" opacity=".6"/>':''}
+  <path d="M0,10 C0,10 -18,-3 -18,-15 C-18,-25 -10,-33 0,-33 C10,-33 18,-25 18,-15 C18,-3 0,10 0,10Z" fill="${b?'#ff6a2b':'#0a7bc2'}" stroke="#fff" stroke-width="3"/>
+  <text y="-9" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${p.id}</text>
+  ${b?'<g transform="translate(0 -47)"><rect x="-27" y="-9" width="54" height="18" rx="9" fill="#fff" stroke="#ff6a2b"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">おすすめ</text></g>':''}</g>`}).join('');
+}
+function kpx(){const r=map.getBoundingClientRect();return {r,k:Math.max(r.width/VB.w,r.height/VB.h),ox:(r.width-VB.w*Math.max(r.width/VB.w,r.height/VB.h))/2}}
+function clampV(){const m=80;V.x=Math.min(m,Math.max(VB.w*(1-V.s)-m,V.x));V.y=Math.min(m,Math.max(VB.h*(1-V.s)-m-160,V.y))}
+function applyV(){clampV();world.setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.s})`);drawPins()}
+function zoomAt(ns,px,py){const {k,ox}=kpx();const vx=(px-ox)/k,vy=py/k;ns=Math.min(3.2,Math.max(1,ns));const cx=(vx-V.x)/V.s,cy=(vy-V.y)/V.s;V.s=ns;V.x=vx-ns*cx;V.y=vy-ns*cy;applyV()}
+const ptrs=new Map();let moved=0,pinchD=0;
+map.addEventListener('pointerdown',e=>{map.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1)moved=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinchD=Math.hypot(a.x-b.x,a.y-b.y)}map.classList.add('drag')});
+map.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const {r,k}=kpx();
+ if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);V.x+=dx/k;V.y+=dy/k;applyV()}
+ else if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);moved+=10;if(pinchD)zoomAt(V.s*d/pinchD,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinchD=d}});
+const endP=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinchD=0;if(!ptrs.size)map.classList.remove('drag')};
+map.addEventListener('pointerup',e=>{const tap=moved<8&&ptrs.size===1;endP(e);if(tap){const el=document.elementFromPoint(e.clientX,e.clientY);const g=el&&el.closest('.pin');if(g)pick(g.dataset.id);else setSheet('peek')}});
+map.addEventListener('pointercancel',endP);
+map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomAt(V.s*(e.deltaY<0?1.15:1/1.15),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 map.addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}});
+const centerZoom=f=>{const r=map.getBoundingClientRect();zoomAt(V.s*f,r.width/2,Math.max(80,(r.height-220)/2))};
+$('zin').onclick=()=>centerZoom(1.4);$('zout').onclick=()=>centerZoom(1/1.4);
+const fit=()=>{V.s=1;V.x=0;V.y=0;applyV()};$('zfit').onclick=fit;
 
-const sheet=$('sheet');
+/* ---------- sheet ---------- */
+const sheet=$('sheet'),shTop=$('shTop'),shBody=$('shBody'),foot=$('foot');
+let sstate='peek';
+function heights(){const H=sheet.parentElement.clientHeight;return {peek:shTop.offsetHeight+foot.offsetHeight,half:Math.round(H*.58),full:Math.round(H*.92)}}
+function setSheet(s){sstate=s;sheet.style.height=heights()[s]+'px'}
 function drawSheet(){
  const p=PTS.find(q=>q.id===sel);
- sheet.innerHTML=`<button class="grab" id="grab" aria-label="カードを開く・たたむ"><i></i></button>
+ shTop.innerHTML=`<button class="grab" aria-label="カードを広げる・たたむ"><i></i></button>
  <div class="sh-head"><h2>地点 ${p.id}</h2>${p.id===best.id?'<span class="badge">明日のおすすめ</span>':''}</div>
- <p class="meta">水深 ${p.depth}m・つぼ ${p.pots}個</p>
- <dl class="stars">${LAB.map((l,i)=>`<dt>${l}</dt><dd aria-label="${l} 5つ中${p.s[i]}">${star(p.s[i])}</dd>`).join('')}</dl>
- <p class="hint">直近＝ここ1週間の獲れ高。荒れた日＝★が多いほど、波が高い日でも獲れる。</p>
- <div class="haul">前回の引き上げ：${p.last}</div>
- <h3>ほかの地点とくらべる</h3>
- <table><thead><tr><th>地点</th>${LAB.map(l=>`<th>${l}</th>`).join('')}</tr></thead>
- <tbody>${PTS.map(q=>`<tr class="row${q.id===sel?' sel':''}" data-id="${q.id}" tabindex="0"><td>${q.id}</td>${q.s.map(n=>`<td>${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></td>`).join('')}</tr>`).join('')}</tbody></table>
- <button class="btn" id="assign">地点${p.id}に取ってきてもらう</button>`;
- $('assign').onclick=()=>openN(p.id);
- $('grab').onclick=()=>sheet.classList.toggle('min');
+ <p class="meta">前回の引き上げから<span class="num">${p.ago}</span>日・水深<span class="num">${p.depth}</span>m・つぼ<span class="num">${p.pots}</span>個</p>
+ <p class="why">${why(p)}</p>`;
+ const tops=[0,1,2,3].map(i=>Math.max(...PTS.map(q=>q.s[i])));
+ shBody.innerHTML=`<dl class="stars">${LAB.map((l,i)=>`<dt>${l}</dt><dd class="st" aria-label="5段階の${p.s[i]}">${star(p.s[i])}</dd><dd class="w">${WORDS[i][p.s[i]-1]}</dd>`).join('')}</dl>
+ <div class="haul">前回（${md(addD(-p.ago))}）の水揚げ：マダコ <b class="num">${p.catch}</b>杯・いちばん大きいもの <b class="num">${p.max}</b>kg</div>
+ <h3>ほかの地点とくらべる（5段階）</h3>
+ <table><thead><tr><th>地点</th>${SHORT.map(l=>`<th>${l}</th>`).join('')}</tr></thead>
+ <tbody>${PTS.map(q=>`<tr class="row${q.id===sel?' sel':''}" data-id="${q.id}" tabindex="0"><td>${q.id}</td>${q.s.map((n,i)=>`<td class="${n===tops[i]?'top':''}"><span>${n}</span></td>`).join('')}</tr>`).join('')}</tbody></table>
+ <p class="legend">オレンジの数字は、その項目でいちばん良い地点。荒れ＝波が高い日でも獲りに行けるか。</p>`;
+ drawFoot();
 }
-sheet.addEventListener('click',e=>{const r=e.target.closest('tr.row');if(r)pick(r.dataset.id)});
-sheet.addEventListener('keydown',e=>{const r=e.target.closest('tr.row');if(r&&e.key==='Enter')pick(r.dataset.id)});
-function pick(id){sel=id;sheet.classList.remove('min');drawMap();drawSheet();sheet.scrollTop=0}
+function drawFoot(){
+ const p=PTS.find(q=>q.id===sel);
+ if(ordered){foot.innerHTML=`<div class="done"><b>頼み済み</b>　明日 地点${ordered.id}で <span class="num">${ordered.qty}</span>杯</div><button class="ghost" id="cancel">取り消す</button>`;$('cancel').onclick=()=>{ordered=null;drawFoot();toast('取り消しました')};return}
+ foot.innerHTML=`<div class="qty"><button id="qm" aria-label="1杯へらす">−</button><output id="qv">${qty}<small>杯</small></output><button id="qp" aria-label="1杯ふやす">＋</button></div>
+ <button class="order" id="order">明日 地点${p.id}で取ってきてもらう<small>1杯 約${PRICE.toLocaleString()}円・合計 約${(qty*PRICE).toLocaleString()}円（サンプル）</small></button>`;
+ $('qm').onclick=()=>{qty=Math.max(1,qty-1);drawFoot()};$('qp').onclick=()=>{qty=Math.min(20,qty+1);drawFoot()};
+ $('order').onclick=()=>openN(p.id);
+}
+shBody.addEventListener('click',e=>{const r=e.target.closest('tr.row');if(r)pick(r.dataset.id)});
+shBody.addEventListener('keydown',e=>{const r=e.target.closest('tr.row');if(r&&e.key==='Enter')pick(r.dataset.id)});
+function pick(id){sel=id;drawPins();drawSheet();shBody.scrollTop=0;requestAnimationFrame(()=>setSheet(sstate))}
+let sd=null;
+shTop.addEventListener('pointerdown',e=>{sd={y:e.clientY,h:sheet.offsetHeight,m:0};shTop.setPointerCapture(e.pointerId);sheet.classList.add('dragging')});
+shTop.addEventListener('pointermove',e=>{if(!sd)return;const dy=e.clientY-sd.y;sd.m=Math.max(sd.m,Math.abs(dy));const H=heights();sheet.style.height=Math.min(H.full,Math.max(H.peek,sd.h-dy))+'px'});
+const sdEnd=()=>{if(!sd)return;sheet.classList.remove('dragging');const H=heights(),h=sheet.offsetHeight;
+ if(sd.m<6)setSheet(sstate==='peek'?'half':sstate==='half'?'full':'peek');
+ else setSheet(['peek','half','full'].reduce((a,b)=>Math.abs(H[b]-h)<Math.abs(H[a]-h)?b:a));sd=null};
+shTop.addEventListener('pointerup',sdEnd);shTop.addEventListener('pointercancel',sdEnd);
+const roS=new ResizeObserver(()=>setSheet(sstate));roS.observe(sheet.parentElement);
 
-/* env */
-const dayEl=$('day'),hourEl=$('hour'),read=$('read'),chart=$('chart');
-function drawDay(){dayEl.innerHTML=DAYS.map((D,i)=>`<button aria-pressed="${i===dayI}" data-i="${i}">${D.name} ${md(D.date)}（${W8[D.date.getDay()]}）</button>`).join('')}
-dayEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dayI=+b.dataset.i;drawDay();drawEnv()});
-function readout(){
- const D=DAYS[dayI],h=+hourEl.value,k=Math.min(Math.floor(h/3),7);
- const t=tide(D,h),up=tide(D,h+.1)>t;
- const w=D.wind[k];
- read.innerHTML=`<span class="t">${hm(h)}</span>
- <span><em>天気</em>${WXN[D.wx[k]]}</span><span><em>潮位</em>${Math.round(t)}cm ${up?'上げ':'下げ'}</span>
- <span><em>風</em>${dirName(w[0])} ${w[1]}m/s</span><span><em>波</em>${interp(D.wave,h).toFixed(1)}m</span>
- <span><em>水温</em>${interp(D.temp,h).toFixed(1)}℃</span>`;
-}
-const icon=(k,x,y)=>{
- const cloud=`<path d="M-11,5 h22 a6,6 0 0 0 0,-12 a8,8 0 0 0 -15,-2 a6,6 0 0 0 -7,14z" fill="var(--mute)" opacity=".8"/>`;
- if(k==='sun')return `<g transform="translate(${x} ${y})"><circle r="7" fill="#f6b21a"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-10" x2="0" y2="-13" stroke="#f6b21a" stroke-width="2" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
- if(k==='cloud')return `<g transform="translate(${x} ${y})">${cloud}</g>`;
- return `<g transform="translate(${x} ${y-3})">${cloud}<g stroke="var(--sea)" stroke-width="2" stroke-linecap="round"><line x1="-6" y1="9" x2="-8" y2="14"/><line x1="0" y1="9" x2="-2" y2="14"/><line x1="6" y1="9" x2="4" y2="14"/></g></g>`;
-};
-function drawEnv(){
- const D=DAYS[dayI],Wd=chart.clientWidth,H=chart.clientHeight;if(!Wd)return;
- const L=48,R=Wd-10,X=h=>L+(R-L)*h/24;
- const rows=[['天気',0,40],['潮',44,170],['風',174,228],['波',232,310],['水温',314,394]];
- const fs=Wd<340?12:13;
- let s=`<g font-size="${fs}" fill="var(--ink)">`;
- rows.forEach(([n,a,b],i)=>{s+=`<text x="4" y="${(a+b)/2+5}" font-weight="700">${n}</text>`;if(i)s+=`<line x1="${L}" x2="${R}" y1="${a-2}" y2="${a-2}" stroke="var(--line)"/>`});
- [0,6,12,18,24].forEach(h=>{s+=`<line x1="${X(h)}" x2="${X(h)}" y1="0" y2="396" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(h)}" y="${H-6}" text-anchor="middle" fill="var(--mute)">${h}時</text>`});
- s+='</g>';
- D.wx.forEach((k,i)=>s+=icon(k,X(i*3+1.5),22));
- const ty=v=>170-8-(v-30)/(220-30)*(170-44-24);
- let p='';for(let h=0;h<=24.001;h+=.25)p+=(h?'L':'M')+X(h).toFixed(1)+','+ty(tide(D,h)).toFixed(1);
- s+=`<path d="${p}L${R},168L${L},168Z" fill="var(--sea2)" opacity=".55"/><path d="${p}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
- extremes(D).forEach(e=>{const x=Math.min(Math.max(X(e.t),L+30),R-30),y=ty(e.v);s+=`<circle cx="${X(e.t)}" cy="${y}" r="3.5" fill="var(--acc)"/><text x="${x}" y="${e.hi?y-8:y+16}" text-anchor="middle" font-size="12" fill="var(--ink)" style="paint-order:stroke;stroke:var(--app);stroke-width:4px">${e.hi?'満':'干'} ${hm(e.t)}</text>`});
- D.wind.forEach(([d,v],i)=>{const x=X(i*3+1.5),len=8+v*1.6;s+=`<g transform="translate(${x} 194) rotate(${d+180})"><line x1="0" y1="${len/2}" x2="0" y2="${-len/2}" stroke="var(--acc)" stroke-width="2.5"/><path d="M0,${-len/2-6} L-5,${-len/2+2} L5,${-len/2+2}Z" fill="var(--acc)"/></g><text x="${x}" y="224" text-anchor="middle" font-size="11" fill="var(--mute)">${v}m/s</text>`});
- const wy=v=>308-v/2.5*66;let wp='';
- for(let h=0;h<=24.001;h+=.5)wp+=(h?'L':'M')+X(h).toFixed(1)+','+wy(interp(D.wave,h)).toFixed(1);
- s+=`<path d="${wp}L${R},308L${L},308Z" fill="var(--sea)" opacity=".35"/><path d="${wp}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
- s+=`<line x1="${L}" x2="${R}" y1="${wy(1.5)}" y2="${wy(1.5)}" stroke="var(--buoy)" stroke-dasharray="4 3"/><text x="${R}" y="${wy(1.5)-4}" text-anchor="end" font-size="12" fill="var(--buoy)">1.5m 荒れ</text>`;
- const ky=v=>388-(v-15)/(18-15)*60;let kp='';
- D.temp.forEach((v,i)=>kp+=(i?'L':'M')+X(i*3+1.5)+','+ky(v));
- s+=`<path d="${kp}" fill="none" stroke="var(--buoy)" stroke-width="2"/>`;
- D.temp.forEach((v,i)=>{if(Wd<360&&i%2)return;s+=`<circle cx="${X(i*3+1.5)}" cy="${ky(v)}" r="3" fill="var(--buoy)"/><text x="${X(i*3+1.5)}" y="${ky(v)-7}" text-anchor="middle" font-size="12" fill="var(--ink)">${v.toFixed(1)}</text>`});
- const cx=X(+hourEl.value);
- s+=`<line x1="${cx}" x2="${cx}" y1="0" y2="396" stroke="var(--buoy)" stroke-width="2"/><circle cx="${cx}" cy="${ty(tide(D,+hourEl.value))}" r="5" fill="var(--buoy)" stroke="#fff" stroke-width="2"/>`;
- chart.innerHTML=s;readout();
-}
-hourEl.addEventListener('input',drawEnv);
-chart.addEventListener('pointerdown',e=>{const r=chart.getBoundingClientRect(),L=48,R=r.width-10;const h=Math.round(Math.min(Math.max((e.clientX-r.left-L)/(R-L)*24,0),24)*2)/2;hourEl.value=h;drawEnv()});
-const ro=new ResizeObserver(drawEnv);ro.observe(chart);
-
-/* tabs */
-function show(v){
- $('v-map').hidden=v!=='map';$('v-env').hidden=v!=='env';
- $('t-map').setAttribute('aria-selected',v==='map');$('t-env').setAttribute('aria-selected',v==='env');
- if(v==='env')drawEnv();
-}
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
-
-/* drawer + notice */
-const drawer=$('drawer'),scrim=$('scrim'),notice=$('notice');
-const openD=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o)};
-$('menuBtn').onclick=()=>openD(true);scrim.onclick=()=>openD(false);$('mClose').onclick=()=>openD(false);
-$('mNotice').onclick=()=>{openD(false);openN(sel)};
+/* ---------- notice ---------- */
+const notice=$('notice');
 function openN(id){
- const P=PTS.find(q=>q.id===id)||best,isBest=P.id===best.id;
- const T=tomorrow,lowT=Math.min(...T.wave),hiW=Math.max(...T.wind.map(w=>w[1]));
- $('card').innerHTML=`<svg width="96" height="80" viewBox="0 0 96 80" aria-hidden="true"><g fill="#e2553a"><ellipse cx="48" cy="30" rx="22" ry="20"/>${[-30,-16,-4,8,20,32].map((d,i)=>`<path d="M${40+i*3},44 q${d/2},14 ${d},${22+(i%2)*6}" stroke="#e2553a" stroke-width="6" fill="none" stroke-linecap="round"/>`).join('')}</g><circle cx="40" cy="30" r="4" fill="#fff"/><circle cx="56" cy="30" r="4" fill="#fff"/><circle cx="41" cy="31" r="2" fill="#0c2a3b"/><circle cx="57" cy="31" r="2" fill="#0c2a3b"/><ellipse cx="42" cy="20" rx="6" ry="3" fill="#fff" opacity=".35"/></svg>
- <h2 id="nTitle">明日は<b>${P.id}</b>に<br>取ってきてもらうよ！</h2>
- <p>${md(T.date)}（${W8[T.date.getDay()]}）の予定。${isBest?'アプリのおすすめと同じ地点です。':'アプリのおすすめは地点'+best.id+'です。'}</p>
- <ul><li>地点${P.id}：直近${'★'.repeat(P.s[0])}・大物${'★'.repeat(P.s[1])}・数${'★'.repeat(P.s[2])}</li><li>波は ${lowT.toFixed(1)}〜${maxWave.toFixed(1)}m で穏やか${rough?'ではない':''}</li><li><b>${rough?'出漁は様子見':'出漁して大丈夫そう'}</b></li><li>風は最大 ${hiW}m/s</li></ul>
- <button class="btn" id="nGo">地点${P.id}を地図で見る</button><button class="btn ghost" id="nEnv">明日の環境情報を見る</button>`;
+ const p=PTS.find(q=>q.id===id);
+ $('card').innerHTML=`<img src="tako.png" alt="">
+ <h2 id="nTitle">明日は<b>${p.id}</b>で<span class="num">${qty}</span>杯<br>取ってきてもらうよ！</h2>
+ <dl><dt>漁師</dt><dd>○○丸（デモ）</dd><dt>受け取り</dt><dd>${mdw(TM.date)} 15時ごろ・○○漁港</dd><dt>明日の海</dt><dd>${TS.ok?'出漁OK':'出漁は様子見'}（波<span class="num">${TS.wvMin.toFixed(1)}〜${TS.wv.toFixed(1)}</span>m・風 最大<span class="num">${TS.wd}</span>m/s）</dd><dt>合計</dt><dd>約${(qty*PRICE).toLocaleString()}円（1杯 約${PRICE.toLocaleString()}円・サンプル）</dd></dl>
+ <button class="btn" id="nOk">これで頼む</button><button class="btn sub" id="nNo">やめておく</button>`;
  notice.classList.add('on');
- $('nGo').onclick=()=>{notice.classList.remove('on');show('map');pick(P.id)};
- $('nEnv').onclick=()=>{notice.classList.remove('on');dayI=1;drawDay();show('env')};
- $('nGo').focus();
+ $('nOk').onclick=()=>{ordered={id:p.id,qty};notice.classList.remove('on');drawFoot();toast('○○丸に頼みました')};
+ $('nNo').onclick=()=>notice.classList.remove('on');
+ $('nOk').focus();
 }
 notice.addEventListener('click',e=>{if(e.target===notice)notice.classList.remove('on')});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+
+/* ---------- env ---------- */
+const chart=$('chart');
+$('goLine').innerHTML=`<i></i>明日 ${mdw(TM.date)}　${TS.ok?'出漁OK':'出漁は様子見'}・波${TS.wv.toFixed(1)}m・風${TS.wd}m/s`;
+function drawVerdict(){const D=DAYS[dayI],S=sea(D);$('verdict').className='verdict'+(S.ok?'':' bad');$('verdict').innerHTML=`<img src="tako.png" alt=""><div><div class="big">${D.name}は${S.ok?'出漁OK':'出漁は様子見'}</div><p>波 最大<span class="num">${S.wv.toFixed(1)}</span>m・風 最大<span class="num">${S.wd}</span>m/s${S.ok?'。穏やかな一日':'。波が1.5mをこえる時間がある'}</p></div>`}
+function drawDay(){$('day').innerHTML=DAYS.map((D,i)=>`<button aria-pressed="${i===dayI}" data-i="${i}">${D.name} ${mdw(D.date)}</button>`).join('')}
+$('day').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dayI=+b.dataset.i;drawDay();drawVerdict();drawEnv()});
+function readout(){const D=DAYS[dayI],k=Math.min(Math.floor(hour/3),7),t=tide(D,hour),up=tide(D,hour+.1)>t,w=D.wind[k];
+ $('read').innerHTML=`<span class="t">${hm(hour)}</span><span><em>天気</em>${WXN[D.wx[k]]}</span><span><em>潮位</em><span class="num">${Math.round(t)}</span>cm ${up?'上げ':'下げ'}</span><span><em>風</em>${dirName(w[0])} <span class="num">${w[1]}</span>m/s</span><span><em>波</em><span class="num">${interp(D.wave,hour).toFixed(1)}</span>m</span><span><em>水温</em><span class="num">${interp(D.temp,hour).toFixed(1)}</span>℃</span>`}
+const icon=(k,x,y)=>{const cl=`<path d="M-11,5 h22 a6,6 0 0 0 0,-12 a8,8 0 0 0 -15,-2 a6,6 0 0 0 -7,14z" fill="#a9b8c2"/>`;
+ if(k==='sun')return `<g transform="translate(${x} ${y})"><circle r="7" fill="#f6b21a"/>${[0,45,90,135,180,225,270,315].map(a=>`<line y1="-10" y2="-13" stroke="#f6b21a" stroke-width="2" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
+ if(k==='cloud')return `<g transform="translate(${x} ${y})">${cl}</g>`;
+ return `<g transform="translate(${x} ${y-3})">${cl}<g stroke="#0a7bc2" stroke-width="2" stroke-linecap="round"><line x1="-6" y1="9" x2="-8" y2="14"/><line y1="9" x2="-2" y2="14"/><line x1="6" y1="9" x2="4" y2="14"/></g></g>`};
+const L=46;
+function drawEnv(){
+ const D=DAYS[dayI],W=chart.clientWidth,H=chart.clientHeight;if(!W)return;
+ const R=W-8,X=h=>L+(R-L)*h/24;
+ const rows=[['天気',0,34],['潮',38,150],['風',154,210],['波',214,276],['水温',280,342]];
+ let s=`<g font-size="12" fill="#33444f">`;
+ rows.forEach(([n,a,b],i)=>{s+=`<text x="2" y="${(a+b)/2+4}" font-weight="700">${n}</text>`;if(i)s+=`<line x1="${L}" x2="${R}" y1="${a-2}" y2="${a-2}" stroke="#e2eaef"/>`});
+ [0,6,12,18,24].forEach(h=>{s+=`<line x1="${X(h)}" x2="${X(h)}" y1="0" y2="344" stroke="#e2eaef" stroke-dasharray="2 4"/>`});
+ s+='</g>';
+ D.wx.forEach((k,i)=>s+=icon(k,X(i*3+1.5),18));
+ const ty=v=>146-(v-30)/(210-30)*(146-58);
+ let p='';for(let h=0;h<=24.001;h+=.25)p+=(h?'L':'M')+X(h).toFixed(1)+','+ty(tide(D,h)).toFixed(1);
+ s+=`<path d="${p}L${R},148L${L},148Z" fill="#d6eefa"/><path d="${p}" fill="none" stroke="#0a7bc2" stroke-width="2.5"/>`;
+ extremes(D).forEach(e=>{const x=Math.min(Math.max(X(e.t),L+30),R-30),y=ty(e.v);s+=`<circle cx="${X(e.t)}" cy="${y}" r="3.5" fill="#0a7bc2"/><text x="${x}" y="${e.hi?y-8:y+16}" text-anchor="middle" font-size="12" fill="#0f2433" style="paint-order:stroke;stroke:#fff;stroke-width:4px">${e.hi?'満潮':'干潮'} ${hm(e.t)}</text>`});
+ D.wind.forEach(([d,v],i)=>{const x=X(i*3+1.5),len=7+v*1.4;s+=`<g transform="translate(${x} 174) rotate(${d+180})"><line y1="${len/2}" y2="${-len/2}" stroke="#0a7bc2" stroke-width="2.5"/><path d="M0,${-len/2-6} L-5,${-len/2+2} L5,${-len/2+2}Z" fill="#0a7bc2"/></g><text x="${x}" y="204" text-anchor="middle" font-size="11" fill="#33444f">${W<360?'':dirName(d)}${v}</text>`});
+ s+=`<text x="${R}" y="162" text-anchor="end" font-size="10" fill="#5d7282">風速 m/s</text>`;
+ const wy=v=>274-v/2.2*54;let wp='';for(let h=0;h<=24.001;h+=.5)wp+=(h?'L':'M')+X(h).toFixed(1)+','+wy(interp(D.wave,h)).toFixed(1);
+ s+=`<path d="${wp}L${R},274L${L},274Z" fill="#cde9f6"/><path d="${wp}" fill="none" stroke="#0a7bc2" stroke-width="2"/><line x1="${L}" x2="${R}" y1="${wy(1.5)}" y2="${wy(1.5)}" stroke="#ff6a2b" stroke-dasharray="4 3"/><text x="${R}" y="${wy(1.5)-4}" text-anchor="end" font-size="11" fill="#c2410c">1.5mより上は荒れ</text>`;
+ const ky=v=>336-(v-15)/(18-15)*48;let kp='';D.temp.forEach((v,i)=>kp+=(i?'L':'M')+X(i*3+1.5)+','+ky(v));
+ s+=`<path d="${kp}" fill="none" stroke="#ff6a2b" stroke-width="2"/>`;
+ D.temp.forEach((v,i)=>{if(W<360&&i%2)return;s+=`<circle cx="${X(i*3+1.5)}" cy="${ky(v)}" r="3" fill="#ff6a2b"/><text x="${X(i*3+1.5)}" y="${ky(v)-7}" text-anchor="middle" font-size="11" fill="#0f2433" font-family="Inter,sans-serif">${v.toFixed(1)}</text>`});
+ const cx=X(hour);
+ [0,6,12,18,24].forEach(h=>{if(Math.abs(X(h)-cx)>26)s+=`<text x="${X(h)}" y="${H-6}" text-anchor="middle" font-size="12" fill="#5d7282" font-family="Inter,sans-serif">${h}時</text>`});
+ s+=`<line x1="${cx}" x2="${cx}" y1="0" y2="344" stroke="#ff6a2b" stroke-width="2"/><circle cx="${cx}" cy="${ty(tide(D,hour))}" r="6" fill="#ff6a2b" stroke="#fff" stroke-width="2"/><g transform="translate(${Math.min(Math.max(cx,L+22),R-22)} 352)"><rect x="-24" y="-2" width="48" height="19" rx="9.5" fill="#ff6a2b"/><text y="12" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Inter,sans-serif">${hm(hour)}</text></g>`;
+ chart.innerHTML=s;readout();
+}
+const scrub=e=>{const r=chart.getBoundingClientRect();const h=Math.round(Math.min(Math.max((e.clientX-r.left-L)/(r.width-8-L)*24,0),24)*2)/2;if(h!==hour){hour=h;drawEnv()}};
+let sc=false;chart.addEventListener('pointerdown',e=>{sc=true;chart.setPointerCapture(e.pointerId);scrub(e)});
+chart.addEventListener('pointermove',e=>{if(sc)scrub(e)});chart.addEventListener('pointerup',()=>sc=false);chart.addEventListener('pointercancel',()=>sc=false);
+chart.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();hour=Math.min(24,Math.max(0,hour+(e.key==='ArrowRight'?.5:-.5)));drawEnv()}});
+const roC=new ResizeObserver(drawEnv);roC.observe(chart);
+
+/* ---------- tabs, logo, drawer ---------- */
+const drawer=$('drawer'),scrim=$('scrim');
+const openD=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o)};
+function show(v){$('toast').classList.remove('on');$('v-map').hidden=v!=='map';$('v-env').hidden=v!=='env';$('t-map').setAttribute('aria-selected',v==='map');$('t-env').setAttribute('aria-selected',v==='env');if(v==='env')drawEnv();else requestAnimationFrame(()=>setSheet(sstate))}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('logo').onclick=()=>{notice.classList.remove('on');openD(false);show('map');sel=ordered?ordered.id:best.id;drawSheet();fit();requestAnimationFrame(()=>setSheet('peek'))};
+$('menuBtn').onclick=()=>openD(true);scrim.onclick=()=>openD(false);$('mClose').onclick=()=>openD(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){notice.classList.remove('on');openD(false)}});
 
-drawMap();drawSheet();drawDay();
+/* ---------- start ---------- */
+drawWorld();applyV();drawSheet();drawDay();drawVerdict();setSheet('peek');
+const sp=$('splash');const hideS=()=>sp.classList.add('off');sp.onclick=hideS;setTimeout(hideS,matchMedia('(prefers-reduced-motion: reduce)').matches?300:1400);
 }
 </script>
 </body>
