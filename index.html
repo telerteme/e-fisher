@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .num{font-family:Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
 .stage{min-height:100%;display:grid;place-items:center;padding:24px 16px;gap:12px}
-.phone{position:relative;width:390px;height:min(820px,calc(100vh - 80px));min-height:640px;background:var(--app);border-radius:44px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 10px #1b2a35,0 30px 70px rgba(10,50,80,.28)}
+.phone{position:relative;width:390px;height:min(820px,calc(100vh - 80px));min-height:640px;background:var(--app);border-radius:44px;overflow:hidden;overflow:clip;display:flex;flex-direction:column;box-shadow:0 0 0 10px #1b2a35,0 30px 70px rgba(10,50,80,.28)}
 .note{margin:0;font-size:13px;color:var(--mute);text-align:center}
 .status{display:flex;justify-content:space-between;padding:14px 30px 2px;font:700 14px Inter,sans-serif}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 10px;flex:none}
@@ -146,8 +146,10 @@ tr.sel td{background:var(--blue2)}
 .order.mini{flex:none;min-height:46px;padding:4px 16px}
 .done small{color:var(--mute);font-size:12px}
 .card dd b{color:#c2410c}
-.skip{position:absolute;inset:0;z-index:9;display:none;place-items:center;align-content:center;text-align:center;background:radial-gradient(circle at 50% 35%,#1d6a96,#0a2f4a 75%);color:#fff;padding:24px}
+.skip{position:absolute;inset:0;z-index:9;display:none;place-items:center;align-content:center;text-align:center;background:radial-gradient(circle at 50% 35%,#1d6a96,#0a2f4a 75%);color:#fff;padding:24px;overflow:hidden}
 .skip.on{display:grid}
+.skip.ann-on .swim{display:none}
+#skipIn{position:relative;z-index:1}
 .skipBtn{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top,0px));min-height:40px;padding:0 16px;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:99px;font-size:13px}
 .cal{width:150px;margin:0 auto;background:#fff;color:var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.35)}
 .cal .m{background:var(--buoy);color:#fff;font:700 14px Inter,sans-serif;padding:6px}
@@ -181,7 +183,14 @@ tr.sel td{background:var(--blue2)}
 .pot.hit{background:#fff1ea;animation:pop .4s}
 .pot.hit b{color:#c2410c}
 .pot.miss{background:#f2f5f7;color:var(--mute);animation:pop .4s}
-.pot .empty{height:64px;display:grid;place-items:center;font:800 28px Inter,sans-serif;color:#b9c6cf}
+.pot .empty{height:64px;width:100%;position:relative;overflow:hidden}
+.pot .empty img{position:absolute;left:50%;top:8px;width:60px;height:auto;animation:flee 1.6s ease-in forwards}
+@keyframes flee{0%{transform:translateX(-50%) scale(.6);opacity:0}25%{transform:translateX(-50%) scale(1);opacity:1}60%{transform:translateX(-50%) rotate(-8deg)}100%{transform:translateX(70%) translateY(-22px) rotate(-20deg);opacity:0}}
+.swim{position:absolute;width:86px;opacity:.9;pointer-events:none}
+.swim.p{left:-100px;bottom:16%;animation:swimR 3.4s linear infinite}
+.swim.b{right:-100px;top:16%;width:76px;animation:swimL 4.2s linear infinite .6s}
+@keyframes swimR{0%{transform:translate(0,0) rotate(70deg)}50%{transform:translate(260px,-26px) rotate(80deg)}100%{transform:translate(520px,0) rotate(70deg)}}
+@keyframes swimL{0%{transform:translate(0,0)}50%{transform:translate(-260px,20px)}100%{transform:translate(-560px,0)}}
 .rhint{color:var(--mute);font-size:14px;margin:14px 0 0}
 .sum{background:#fff;border-radius:18px;padding:14px;margin-top:14px;text-align:left;box-shadow:0 6px 16px rgba(10,50,80,.1)}
 .sum .big{font-weight:700;font-size:17px;text-align:center}
@@ -190,7 +199,7 @@ tr.sel td{background:var(--blue2)}
 .tip b{display:block;font-size:12px;color:var(--mute)}
 .mg{font-size:13px;color:var(--ok);font-weight:700;margin:8px 0 0}
 @keyframes pop{from{transform:translateY(16px) scale(.97);opacity:0}}
-@media(prefers-reduced-motion:reduce){.card{animation:none}.sheet,.drawer,.splash,.splash img,#map{transition:none}.splash.off img{transform:none}}
+@media(prefers-reduced-motion:reduce){.swim{display:none}.pot .empty img{animation:none;transform:translateX(-50%)}.card{animation:none}.sheet,.drawer,.splash,.splash img,#map{transition:none}.splash.off img{transform:none}}
 @media(max-width:500px){.stage{padding:0;display:block;height:100%}.phone{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}.status,.note{display:none}.bar{padding-top:max(6px,env(safe-area-inset-top,0px))}}
 </style>
 </head>
@@ -240,7 +249,7 @@ tr.sel td{background:var(--blue2)}
     <button class="item" id="mClose">閉じる</button>
   </aside>
   <div class="notice" id="notice" role="dialog" aria-modal="true" aria-labelledby="nTitle"><div class="card" id="card"></div></div>
-  <div class="skip" id="skip" role="dialog" aria-modal="true" aria-label="1週間後へ"><div id="skipIn"></div><button class="skipBtn" id="skipBtn">とばす</button></div>
+  <div class="skip" id="skip" role="dialog" aria-modal="true" aria-label="1週間後へ"><img class="swim p" src="tako-pink.png" alt=""><img class="swim b" src="tako-blue.png" alt=""><div id="skipIn"></div><button class="skipBtn" id="skipBtn">とばす</button></div>
   <div class="result" id="result" role="dialog" aria-modal="true" aria-label="結果発表"><div class="rbox" id="rbox"></div></div>
   <div class="splash" id="splash"><img src="logo.png" alt="E-FISHING"><p>あなたが選んで、漁師が獲る。</p></div>
 </div>
@@ -449,10 +458,10 @@ function timeSkip(){
  const st=TM.date,n=Math.round((RDATE-st)/864e5);let i=0;
  const msgs=i=>i===0?'鴨浦丸がつぼを仕掛けました':i<n?'つぼの中でタコを待っています…':'1週間後…';
  const draw=()=>{const d=new Date(+st+i*864e5);$('skipIn').innerHTML=`<div class="cal flip"><div class="m">${d.getMonth()+1}月</div><div class="d">${d.getDate()}</div><div class="w">${WD[d.getDay()]}曜日</div></div><p class="msg">${msgs(i)}</p><p class="sm">本当は結果まで1週間かかります。デモでは時間を飛ばします</p><div class="prog">${Array.from({length:n+1},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>`};
- skip.classList.add('on');draw();clearInterval(skT);
+ skip.classList.remove('ann-on');skip.classList.add('on');draw();clearInterval(skT);
  skT=setInterval(()=>{i++;draw();if(i>=n){clearInterval(skT);skT=setTimeout(announce,900)}},330);
 }
-function announce(){clearInterval(skT);clearTimeout(skT);skip.classList.add('on');
+function announce(){clearInterval(skT);clearTimeout(skT);skip.classList.add('on','ann-on');
  $('skipIn').innerHTML=`<div class="ann"><img src="tako.png" alt=""><p class="sm">${mdw(RDATE)}　地点${ordered.id}・鴨浦丸</p><h2>今から<br>結果発表します！</h2><button class="tap" id="annGo">つぼを開けにいく</button></div>`;
  $('annGo').onclick=()=>{skip.classList.remove('on');openR()}}
 $('skipBtn').onclick=()=>{if($('annGo'))$('annGo').click();else announce()};
@@ -469,7 +478,7 @@ function openR(){
  <p class="rhint" id="rhint">つぼを押して開けてみよう</p><div id="rsum"></div>`;
  result.classList.add('on');
  let opened=0;
- result.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{if(b.classList.contains('open'))return;const k=r[+b.dataset.i];b.classList.add('open',k?'hit':'miss');b.innerHTML=k?`<img src="tako-real.webp" alt="マダコ"><b>入ってる！</b><span class="num">${k}kg</span>`:`<div class="empty">…</div><b>空っぽ</b><span>またね</span>`;
+ result.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{if(b.classList.contains('open'))return;const k=r[+b.dataset.i];b.classList.add('open',k?'hit':'miss');b.innerHTML=k?`<img src="tako-real.webp" alt="マダコ"><b>入ってる！</b><span class="num">${k}kg</span>`:`<div class="empty"><img src="tako-blue.png" alt=""></div><b>空っぽ</b><span>逃げられた…</span>`;
   if(++opened===r.length){const n=r.filter(Boolean).length,t=r.reduce((a,b)=>a+b,0);$('rhint').textContent='';
    $('rsum').innerHTML=`<div class="sum">${n?'<img class="catchimg" src="tako-real.webp" alt="獲れたマダコ">':''}<div class="big"><span class="num">${r.length}</span>つぼ中 <span class="num">${n}</span>つぼ当たり・合計 <span class="num">${t.toFixed(1)}</span>kg</div><p class="tip"><b>漁師のひとこと</b>${TIP[o.id]}</p><p class="mg">${n?'獲れたタコは、ぶつ切り・冷凍で家に届きます。':'空振りでも最低保証。決まった量のタコが家に届きます。'}</p></div><button class="btn" id="again">ほかの漁場も見てみる</button><button class="btn sub" id="rClose">閉じる</button>`;
    $('again').onclick=()=>{ordered=null;result.classList.remove('on');drawFoot();toast('次の漁場を選ぼう')};$('rClose').onclick=()=>result.classList.remove('on')}});
