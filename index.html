@@ -360,9 +360,9 @@ function drawWorld(){
 }
 function drawPins(){
  const k=V.s>=1?1/Math.sqrt(V.s):Math.pow(V.s,-.7);
- $('pins').innerHTML=PTS.map(p=>{const on=p.id===sel,b=p.id===best.id;return `<g class="pin" tabindex="0" role="button" aria-label="地点${p.id}" data-id="${p.id}" transform="translate(${p.x} ${p.y}) rotate(${-V.r}) scale(${k})" style="cursor:pointer">
+ $('pins').innerHTML=PTS.map(p=>{const on=p.id===sel,b=p.id===best.id;return `<g class="pin" tabindex="0" role="button" aria-label="地点${p.id}" data-id="${p.id}" transform="translate(${p.x} ${p.y}) rotate(${-V.r}) scale(${on?k*1.18:k})" style="cursor:pointer">
   <ellipse cy="12" rx="9" ry="3" fill="#000" opacity=".18"/>${on?'<circle cy="-14" r="27" fill="#fff" opacity=".6"/>':''}
-  <path d="M0,10 C0,10 -18,-3 -18,-15 C-18,-25 -10,-33 0,-33 C10,-33 18,-25 18,-15 C18,-3 0,10 0,10Z" fill="${b?'#ff6a2b':'#0a7bc2'}" stroke="#fff" stroke-width="3"/>
+  <path d="M0,10 C0,10 -18,-3 -18,-15 C-18,-25 -10,-33 0,-33 C10,-33 18,-25 18,-15 C18,-3 0,10 0,10Z" fill="${on?'#ff6a2b':'#0a7bc2'}" stroke="#fff" stroke-width="3"/>
   <text y="-9" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${p.id}</text>
   ${b?'<g transform="translate(0 -47)"><rect x="-27" y="-9" width="54" height="18" rx="9" fill="#fff" stroke="#ff6a2b"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">おすすめ</text></g>':''}</g>`}).join('');
 }
