@@ -375,7 +375,7 @@ const unrot=(x,y)=>{const a=-V.r*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-RC
 function zoomAt(ns,px,py){const {k,ox}=kpx();const [vx,vy]=unrot((px-ox)/k,py/k);ns=Math.min(3.2,Math.max(.4,ns));const cx=(vx-V.x)/V.s,cy=(vy-V.y)/V.s;V.s=ns;V.x=vx-ns*cx;V.y=vy-ns*cy;applyV()}
 const ptrs=new Map();let moved=0,pinchD=0;
 let pinchA=null,rotAcc=0,rotOn=false;
-map.addEventListener('pointerdown',e=>{map.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1)moved=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinchD=Math.hypot(a.x-b.x,a.y-b.y);pinchA=Math.atan2(b.y-a.y,b.x-a.x);rotAcc=0;rotOn=false}map.classList.add('drag')});
+map.addEventListener('pointerdown',e=>{cancelAnimationFrame(panRaf);map.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1)moved=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinchD=Math.hypot(a.x-b.x,a.y-b.y);pinchA=Math.atan2(b.y-a.y,b.x-a.x);rotAcc=0;rotOn=false}map.classList.add('drag')});
 map.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const {r,k}=kpx();
  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);const a=-V.r*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);V.x+=(dx*c-dy*sn)/k;V.y+=(dx*sn+dy*c)/k;applyV()}
  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);moved+=10;const ang=Math.atan2(b.y-a.y,b.x-a.x);if(pinchA!==null){let da=(ang-pinchA)*180/Math.PI;if(da>180)da-=360;if(da<-180)da+=360;rotAcc+=da;if(!rotOn&&Math.abs(rotAcc)>12){rotOn=true;da=rotAcc}if(rotOn)V.r=((V.r+da)%360+540)%360-180}pinchA=ang;
@@ -421,7 +421,14 @@ function drawFoot(){
 }
 shBody.addEventListener('click',e=>{const r=e.target.closest('tr.row');if(r)pick(r.dataset.id)});
 shBody.addEventListener('keydown',e=>{const r=e.target.closest('tr.row');if(r&&e.key==='Enter')pick(r.dataset.id)});
-function pick(id){sel=id;drawPins();drawSheet();shBody.scrollTop=0;requestAnimationFrame(()=>setSheet(sstate==='min'?'peek':sstate))}
+function pick(id,move=true){sel=id;drawPins();drawSheet();shBody.scrollTop=0;requestAnimationFrame(()=>{setSheet(sstate==='min'?'peek':sstate);if(move)panTo(id)})}
+let panRaf=0;
+function panTo(id){const p=PTS.find(q=>q.id===id);if(!p)return;const {r,k,ox}=kpx();
+ const sh=Math.min(heights()[sstate],r.height*.58),top=70;
+ const px=r.width/2,py=top+(r.height-sh-top)/2+18;
+ const [tx,ty]=unrot((px-ox)/k,py/k);
+ const x0=V.x,y0=V.y,x1=tx-V.s*p.x,y1=ty-V.s*p.y,t0=performance.now();cancelAnimationFrame(panRaf);
+ const st=t=>{const q=Math.min(1,(t-t0)/450),e=1-Math.pow(1-q,3);V.x=x0+(x1-x0)*e;V.y=y0+(y1-y0)*e;applyV();if(q<1)panRaf=requestAnimationFrame(st)};panRaf=requestAnimationFrame(st)}
 /* drag the whole sheet: anywhere on it, up or down */
 const ORDERS=['min','peek','half','full'];
 let sd=null,swallow=false;
