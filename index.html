@@ -193,6 +193,17 @@ tr.sel td{background:var(--blue2)}
 @keyframes swimL{0%{transform:translate(0,0)}50%{transform:translate(-260px,20px)}100%{transform:translate(-560px,0)}}
 .rhint{color:var(--mute);font-size:14px;margin:14px 0 0}
 .sum{background:#fff;border-radius:18px;padding:14px;margin-top:14px;text-align:left;box-shadow:0 6px 16px rgba(10,50,80,.1)}
+.gpop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:rgba(10,30,45,.55);animation:fade .2s}
+.phone .gpop{position:absolute}
+.gpop.off{opacity:0;transition:opacity .25s}
+@keyframes fade{from{opacity:0}}
+.gcard{background:#fff;border-radius:26px;padding:18px 20px 16px;text-align:center;width:100%;max-width:310px;display:grid;justify-items:center;gap:4px;border:3px solid var(--buoy);animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes boing{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.gcard .gl{background:var(--buoy);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:3px 14px}
+.gcard .g1{margin:6px 0 0;color:var(--mute);font-size:14px}
+.gcard img{width:170px;margin:4px 0;animation:bob 1.2s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(10,50,80,.25))}
+.gcard h3{margin:2px 0 4px;font:800 22px/1.35 "Noto Sans JP",sans-serif;color:#c2410c}
+.gcard .btn{margin-top:6px}
 .guar{margin:12px 0 4px;background:linear-gradient(160deg,#fff4ec,#ffe6d6);border:2px solid var(--buoy);border-radius:16px;padding:12px;text-align:center;display:grid;justify-items:center;gap:4px;animation:pop .5s cubic-bezier(.2,.8,.2,1) .3s both}
 .guar .gl{background:var(--buoy);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:2px 12px}
 .guar img{width:120px;filter:drop-shadow(0 6px 8px rgba(10,50,80,.25))}
@@ -493,8 +504,12 @@ function openR(){
  result.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{if(b.classList.contains('open'))return;const k=r[+b.dataset.i];b.classList.add('open',k?'hit':'miss');b.innerHTML=k?`<img src="tako-real.webp" alt="マダコ"><b>入ってる！</b><span class="num">${k}kg</span>`:`<div class="empty"><img src="tako-blue.png" alt=""></div><b>空っぽ</b><span>逃げられた…</span>`;
   if(++opened===r.length){const n=r.filter(Boolean).length,t=r.reduce((a,b)=>a+b,0);$('rhint').textContent='';
    $('rsum').innerHTML=`<div class="sum">${n?`<img class="catchimg" src="tako-real.webp" alt="獲れたマダコ"><div class="big"><span class="num">${r.length}</span>つぼ中 <span class="num">${n}</span>つぼ当たり・合計 <span class="num">${t.toFixed(1)}</span>kg</div>`:`<div class="big">残念！今回は<span class="num">${r.length}</span>つぼとも空振り</div><div class="guar"><span class="gl">最低保証</span><img src="tako-real.webp" alt="マダコ"><b>それでも、マダコ<span class="num">1</span>杯をお届けします</b><small>空振りでも、家に届くタコはゼロになりません</small></div>`}<p class="tip"><b>漁師のひとこと</b>${TIP[o.id]}</p><p class="mg">${n?'獲れたタコは、ぶつ切り・冷凍で家に届きます。':'保証の1杯は、ぶつ切り・冷凍で家に届きます。'}</p></div><button class="btn" id="again">ほかの漁場も見てみる</button><button class="btn sub" id="rClose">閉じる</button>`;
-   $('again').onclick=()=>{ordered=null;result.classList.remove('on');drawFoot();toast('次の漁場を選ぼう')};$('rClose').onclick=()=>result.classList.remove('on')}});
+   $('again').onclick=()=>{ordered=null;result.classList.remove('on');drawFoot();toast('次の漁場を選ぼう')};$('rClose').onclick=()=>result.classList.remove('on');
+   if(!n){const rs=$('rsum');rs.hidden=true;setTimeout(()=>guarPop(()=>{rs.hidden=false;result.scrollTo({top:rs.offsetTop-20,behavior:'smooth'})}),1100)}}});
 }
+function guarPop(done){const d=document.createElement('div');d.className='gpop';d.setAttribute('role','dialog');d.setAttribute('aria-label','最低保証');
+ d.innerHTML=`<div class="gcard"><span class="gl">最低保証</span><p class="g1">ぜんぶ空っぽ…</p><img src="tako-real.webp" alt="マダコ"><h3>でも大丈夫！<br>マダコ<span class="num">1</span>杯を<br>お届けします</h3><button class="btn" id="gOk">やった！</button></div>`;
+ document.querySelector('.phone').appendChild(d);const close=()=>{d.classList.add('off');setTimeout(()=>d.remove(),250);done()};d.onclick=close;$('gOk').focus()}
 notice.addEventListener('click',e=>{if(e.target===notice)notice.classList.remove('on')});
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 
