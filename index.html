@@ -193,6 +193,11 @@ tr.sel td{background:var(--blue2)}
 @keyframes swimL{0%{transform:translate(0,0)}50%{transform:translate(-260px,20px)}100%{transform:translate(-560px,0)}}
 .rhint{color:var(--mute);font-size:14px;margin:14px 0 0}
 .sum{background:#fff;border-radius:18px;padding:14px;margin-top:14px;text-align:left;box-shadow:0 6px 16px rgba(10,50,80,.1)}
+.guar{margin:12px 0 4px;background:linear-gradient(160deg,#fff4ec,#ffe6d6);border:2px solid var(--buoy);border-radius:16px;padding:12px;text-align:center;display:grid;justify-items:center;gap:4px;animation:pop .5s cubic-bezier(.2,.8,.2,1) .3s both}
+.guar .gl{background:var(--buoy);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:2px 12px}
+.guar img{width:120px;filter:drop-shadow(0 6px 8px rgba(10,50,80,.25))}
+.guar b{font-size:17px;color:#c2410c}
+.guar small{color:var(--mute);font-size:12px}
 .sum .big{font-weight:700;font-size:17px;text-align:center}
 .sum .big .num{color:#c2410c;font-size:22px}
 .tip{font-size:14px;margin:10px 0 0;background:var(--chip);border-radius:12px;padding:8px 10px}
@@ -451,7 +456,7 @@ function openN(id){
  const p=PTS.find(q=>q.id===id);
  $('card').innerHTML=`<img src="tako.png" alt="">
  <h2 id="nTitle"><b>${p.id}</b>で<span class="num">${qty/3}</span>セット（${qty}つぼ）<br>取ってきてもらうよ！</h2>
- <dl><dt>漁師</dt><dd>鴨浦丸（デモ）</dd><dt>仕掛け</dt><dd>${mdw(TM.date)}（${TS.ok?'出漁OK':'出漁は様子見'}）</dd><dt>結果発表</dt><dd>${mdw(RDATE)} 引き上げを動画で</dd><dt>お届け</dt><dd>ぶつ切り・冷凍で家に届く</dd><dt>空振り</dt><dd><b>最低保証あり</b>。決まった量は必ず届く</dd><dt>料金</dt><dd><b class="num">${(qty/3*ORDER).toLocaleString()}</b>円（1セット＝3つぼ 15,000円・送料・加工込み）</dd></dl>
+ <dl><dt>漁師</dt><dd>鴨浦丸（デモ）</dd><dt>仕掛け</dt><dd>${mdw(TM.date)}（${TS.ok?'出漁OK':'出漁は様子見'}）</dd><dt>結果発表</dt><dd>${mdw(RDATE)} 引き上げを動画で</dd><dt>お届け</dt><dd>ぶつ切り・冷凍で家に届く</dd><dt>空振り</dt><dd><b>最低保証あり</b>。空振りでもタコ1杯は届く</dd><dt>料金</dt><dd><b class="num">${(qty/3*ORDER).toLocaleString()}</b>円（1セット＝3つぼ 15,000円・送料・加工込み）</dd></dl>
  <button class="btn" id="nOk">これで頼む</button><button class="btn sub" id="nNo">やめておく</button>`;
  notice.classList.add('on');
  $('nOk').onclick=()=>{ordered={id:p.id,qty};notice.classList.remove('on');drawFoot();timeSkip()};
@@ -475,8 +480,8 @@ $('skipBtn').onclick=()=>{if($('annGo'))$('annGo').click();else announce()};
 /* ---------- result (demo) ---------- */
 const result=$('result');
 const POT='<svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="70" rx="24" ry="5" fill="#000" opacity=".12"/><path d="M22 20 h36 l-3 8 c8 6 12 16 10 28 c-2 10-12 16-25 16 s-23-6-25-16 c-2-12 2-22 10-28z" fill="#b5653d"/><path d="M22 20 h36 l-3 8 h-30z" fill="#8f4b2b"/><ellipse cx="40" cy="20" rx="18" ry="5" fill="#5a2e1a"/><path d="M28 40 c6-4 18-4 24 0" stroke="#d48a62" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
-const CATCH={A:[1.4,0,0.9,1.1,0,1.6,0.8,1.2,0],B:[2.4,0,0,0,1.9,0,2.1,0,0],C:[0,1.2,1.8,0.7,0,1.5,1.1,0,2.0],D:[0.6,0.8,0,0.7,0.5,0.9,0,0.6,0.7]};
-const TIP={A:'Aは海藻の多い岩場に近くて、この時期はよく入るよ。',B:'Bは深くて数は少ないけど、入れば大物。今回は当たりだね。',C:'Cは岬の先で潮が速い。大きさも数もほどほどに出る場所だよ。',D:'Dは浅い岩場で、荒れても仕掛けやすい。小ぶりが多いね。'};
+const CATCH={A:[1.4,0,0.9,1.1,0,1.6,0.8,1.2,0],B:[0,0,0,0,0,0,0,0,0],C:[0,1.2,1.8,0.7,0,1.5,1.1,0,2.0],D:[0.6,0.8,0,0.7,0.5,0.9,0,0.6,0.7]};
+const TIP={A:'Aは海藻の多い岩場に近くて、この時期はよく入るよ。',B:'Bは深くて、入れば大物が出る場所。今回は潮が速すぎて入らなかったね…ごめんよ。',C:'Cは岬の先で潮が速い。大きさも数もほどほどに出る場所だよ。',D:'Dは浅い岩場で、荒れても仕掛けやすい。小ぶりが多いね。'};
 function openR(){
  const o=ordered,r=CATCH[o.id].slice(0,o.qty);
  $('rbox').innerHTML=`<p class="rsub">${mdw(RDATE)} 引き上げ・地点${o.id}</p><h2>結果発表</h2>
@@ -487,7 +492,7 @@ function openR(){
  let opened=0;
  result.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{if(b.classList.contains('open'))return;const k=r[+b.dataset.i];b.classList.add('open',k?'hit':'miss');b.innerHTML=k?`<img src="tako-real.webp" alt="マダコ"><b>入ってる！</b><span class="num">${k}kg</span>`:`<div class="empty"><img src="tako-blue.png" alt=""></div><b>空っぽ</b><span>逃げられた…</span>`;
   if(++opened===r.length){const n=r.filter(Boolean).length,t=r.reduce((a,b)=>a+b,0);$('rhint').textContent='';
-   $('rsum').innerHTML=`<div class="sum">${n?'<img class="catchimg" src="tako-real.webp" alt="獲れたマダコ">':''}<div class="big"><span class="num">${r.length}</span>つぼ中 <span class="num">${n}</span>つぼ当たり・合計 <span class="num">${t.toFixed(1)}</span>kg</div><p class="tip"><b>漁師のひとこと</b>${TIP[o.id]}</p><p class="mg">${n?'獲れたタコは、ぶつ切り・冷凍で家に届きます。':'空振りでも最低保証。決まった量のタコが家に届きます。'}</p></div><button class="btn" id="again">ほかの漁場も見てみる</button><button class="btn sub" id="rClose">閉じる</button>`;
+   $('rsum').innerHTML=`<div class="sum">${n?`<img class="catchimg" src="tako-real.webp" alt="獲れたマダコ"><div class="big"><span class="num">${r.length}</span>つぼ中 <span class="num">${n}</span>つぼ当たり・合計 <span class="num">${t.toFixed(1)}</span>kg</div>`:`<div class="big">残念！今回は<span class="num">${r.length}</span>つぼとも空振り</div><div class="guar"><span class="gl">最低保証</span><img src="tako-real.webp" alt="マダコ"><b>それでも、マダコ<span class="num">1</span>杯をお届けします</b><small>空振りでも、家に届くタコはゼロになりません</small></div>`}<p class="tip"><b>漁師のひとこと</b>${TIP[o.id]}</p><p class="mg">${n?'獲れたタコは、ぶつ切り・冷凍で家に届きます。':'保証の1杯は、ぶつ切り・冷凍で家に届きます。'}</p></div><button class="btn" id="again">ほかの漁場も見てみる</button><button class="btn sub" id="rClose">閉じる</button>`;
    $('again').onclick=()=>{ordered=null;result.classList.remove('on');drawFoot();toast('次の漁場を選ぼう')};$('rClose').onclick=()=>result.classList.remove('on')}});
 }
 notice.addEventListener('click',e=>{if(e.target===notice)notice.classList.remove('on')});
